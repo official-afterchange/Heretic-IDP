@@ -44,7 +44,15 @@ const browser = await chromium.launch();
 const page = await browser.newPage();
 page.setDefaultTimeout(TIMEOUT);
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+page.on('console', (m) => {
+  if (m.type() !== 'error') return;
+  // Chrome logs every 4xx/5xx response. API errors are expected in some steps (and shown in the
+  // UI); assets, images and CSP violations must stay clean.
+  const path = new URL(m.location().url || BASE, BASE).pathname;
+  const expectedApiError = m.text().startsWith('Failed to load resource')
+    && /^\/(api|authserver|sessionserver|minecraftservices)\//.test(path);
+  if (!expectedApiError) errors.push(`console: ${m.text()} (${path})`);
+});
 
 const step = async (label, fn) => {
   try {
