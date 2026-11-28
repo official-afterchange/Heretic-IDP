@@ -82,8 +82,11 @@ the game. **Rotating the key invalidates every signature cached by clients and s
 Texture files are stored as `storage/textures/<sha256>.png` and served at `/textures/<sha256>`.
 Their host must appear in `skinDomains` or the vanilla client will refuse to load them.
 
+Uploads (`PUT /api/user/profile/{uuid}/{skin|cape}`) are checked for a PNG signature and valid
+dimensions (read from the IHDR header, no GD needed), then stored by content hash: identical
+files are stored once. Files no longer referenced by any profile are kept for now.
+
 ## Not yet implemented
 
 - Registration and account management (use `bin/create-user.php` for now)
-- Skin/cape upload (`PUT/DELETE /api/user/profile/{uuid}/{textureType}`)
 - Microsoft account linking / migration

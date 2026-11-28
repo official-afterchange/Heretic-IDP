@@ -9,6 +9,7 @@ All bodies are JSON. UUIDs are unsigned (32 hex chars). Errors use the Yggdrasil
 | Status | `error`                       | When                                  |
 |--------|-------------------------------|---------------------------------------|
 | 400    | `IllegalArgumentException`    | Missing/invalid field                 |
+| 401    | `Unauthorized`                | Missing/invalid bearer token          |
 | 403    | `ForbiddenOperationException` | Bad credentials, bad token, bad profile |
 | 404    | `Not Found`                   | Unknown route / texture               |
 
@@ -111,6 +112,20 @@ Decoded `value`:
 ### `POST /api/profiles/minecraft`
 
 Body: `["Steve", "Alex"]` (max 10). Returns `[{ "id": "…", "name": "Steve" }]` for names that exist.
+
+### `PUT /api/user/profile/{uuid}/{skin|cape}`
+
+Header `Authorization: Bearer <accessToken>` (token of the profile's owner).
+Body `multipart/form-data`:
+
+- `file`: PNG, max 1 MiB. Skins 64x64 / 64x32 (HD multiples up to 1024 wide), capes 64x32 / 22x17.
+- `model`: `slim` for Alex-style arms, empty for the classic model (skins only).
+
+**204** on success.
+
+### `DELETE /api/user/profile/{uuid}/{skin|cape}`
+
+Same authorization. Removes the texture from the profile. **204**.
 
 ## Textures
 
