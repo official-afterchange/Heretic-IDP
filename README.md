@@ -17,6 +17,12 @@ Full project documentation, setup guides, and architecture specifications can be
 - [Development Setup Guide](./docs/setup.md)
 - [API Reference](./docs/api.md)
 
+## Quick Start (Docker)
+
+```bash
+docker compose up --build   # http://localhost:8080
+```
+
 ## Development Setup
 
 ```bash
@@ -24,7 +30,7 @@ git clone https://github.com/official-afterchange/heretic-idp.git
 cd heretic-idp
 composer install
 cp .env.example .env
-mysql -u heretic -p heretic_idp < database/schema.sql
+php bin/migrate.php
 composer keys
 composer start
 ```

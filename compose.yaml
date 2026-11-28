@@ -1,0 +1,41 @@
+# Local stack: `docker compose up --build`, then http://localhost:8080
+services:
+  app:
+    build: .
+    ports:
+      - "8080:80"
+    environment:
+      APP_URL: http://localhost:8080
+      TEXTURES_BASE_URL: http://localhost:8080
+      SERVER_NAME: Heretic IDP (dev)
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: heretic_idp
+      DB_USER: heretic
+      DB_PASS: heretic
+    volumes:
+      - keys:/var/www/html/storage/keys
+      - textures:/var/www/html/storage/textures
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: heretic_idp
+      MARIADB_USER: heretic
+      MARIADB_PASSWORD: heretic
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  db:
+  keys:
+  textures:

@@ -1,5 +1,30 @@
 # Development Setup Guide
 
+## Quick start with Docker
+
+No PHP or MariaDB needed, only Docker:
+
+```bash
+docker compose up --build        # http://localhost:8080
+```
+
+On start the container applies the schema (`bin/migrate.php`) and creates the signing key if
+missing. The key, the textures and the database live in named volumes (`keys`, `textures`, `db`),
+so they survive restarts and rebuilds. `docker compose down -v` wipes everything, **including the
+signing key**.
+
+Create an account:
+
+```bash
+curl -X POST http://localhost:8080/api/account/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"me@example.com","password":"my-password","playerName":"Steve"}'
+```
+
+or from the CLI: `docker compose exec app sh -c 'echo my-password | php bin/create-user.php me@example.com Steve'`.
+
+The rest of this guide covers running without Docker.
+
 ## Requirements
 
 - PHP 8.5 with `pdo_mysql`, `openssl`, `json`
@@ -24,7 +49,7 @@ GRANT ALL PRIVILEGES ON heretic_idp.* TO 'heretic'@'localhost';
 ```
 
 ```bash
-mysql -u heretic -p heretic_idp < database/schema.sql
+php bin/migrate.php         # idempotent, safe to re-run after an update
 ```
 
 ## Signing key
