@@ -16,7 +16,7 @@ src/Service/            Protocol logic (AuthService, SessionService, signing, pr
 src/Repository/         PDO access to MariaDB, one class per table
 src/Http/               JSON helpers, Yggdrasil error rendering, middleware
 src/Yggdrasil/          Protocol error type
-database/schema.sql     Database schema
+database/migrations/    Versioned SQL migrations (applied by bin/migrate.php)
 bin/                    CLI tools (keys, user creation, cleanup)
 ```
 
@@ -30,6 +30,8 @@ bin/                    CLI tools (keys, user creation, cleanup)
 | `joins`    | Short-lived proof that a client joined a server (`serverId`)            |
 | `login_failures` | Failed logins, bucketed by SHA-256 of the login and of the client IP |
 | `rate_limit_hits` | Other rate-limited actions (registrations per IP)                  |
+| `profile_name_history` | Previous names of each profile (rename cooldown, name reservation) |
+| `schema_migrations` | Applied migration versions                                     |
 
 All ids are "unsigned" UUIDs (32 hex chars, no dashes), all timestamps are unix seconds.
 
@@ -57,6 +59,24 @@ all of a user's tokens; `/invalidate` revokes one.
 Past the limit the server answers `403 ForbiddenOperationException` / `Invalid credentials.`
 (the message Mojang used), even with a correct password. A successful login clears that login's
 counter. Logins and IPs are only stored as SHA-256 hashes.
+
+## Profiles & names
+
+An account owns up to `MAX_PROFILES_PER_USER` profiles (3 by default). Names are unique
+case-insensitively (`Steve` and `steve` collide). On rename:
+
+- the old name goes to `profile_name_history`,
+- the profile can't be renamed again for `NAME_CHANGE_COOLDOWN_DAYS` (30),
+- the old name stays reserved for `NAME_RESERVATION_DAYS` (37): nobody else can take it, the
+  former owner can take it back.
+
+The profile UUID never changes, so skins, tokens and server data follow the rename.
+With several profiles, `/authenticate` binds none; the launcher picks one via `/refresh`.
+
+## Migrations
+
+`bin/migrate.php` applies `database/migrations/*.sql` in name order and records each version in
+`schema_migrations`. Never edit a merged migration: add `NNNN_description.sql` instead.
 
 ## Server join flow
 
@@ -90,5 +110,4 @@ files are stored once. Files no longer referenced by any profile are kept for no
 ## Not yet implemented
 
 - Email verification and password reset by email
-- Adding / renaming profiles after registration
 - Microsoft account linking / migration

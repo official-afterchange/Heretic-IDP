@@ -11,6 +11,8 @@ use Heretic\Idp\Http\Json;
 use Heretic\Idp\Repository\RateLimitHitRepository;
 use Heretic\Idp\Service\AccountService;
 use Heretic\Idp\Service\AuthService;
+use Heretic\Idp\Service\ProfileService;
+use Heretic\Idp\Support\Uuid;
 use Heretic\Idp\Yggdrasil\YggdrasilException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -26,6 +28,7 @@ final readonly class AccountController
         private AuthService $auth,
         private ClientIp $clientIp,
         private RateLimitHitRepository $hits,
+        private ProfileService $profiles,
     ) {
     }
 
@@ -61,6 +64,36 @@ final readonly class AccountController
         $token = $this->auth->requireBearer(BearerToken::from($request));
 
         return Json::respond($response, $this->accounts->describe($token['user_id']));
+    }
+
+    public function createProfile(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
+    {
+        $token = $this->auth->requireBearer(BearerToken::from($request));
+        $body = Json::body($request);
+
+        return Json::respond(
+            $response,
+            $this->profiles->create($token['user_id'], Json::requireString($body, 'name')),
+            201,
+        );
+    }
+
+    /**
+     * @param array{uuid: string} $args
+     */
+    public function renameProfile(ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface
+    {
+        $token = $this->auth->requireBearer(BearerToken::from($request));
+        $profileId = Uuid::normalize($args['uuid']);
+        if ($profileId === null) {
+            throw YggdrasilException::illegalArgument('Invalid profile id.');
+        }
+        $body = Json::body($request);
+
+        return Json::respond(
+            $response,
+            $this->profiles->rename($token['user_id'], $profileId, Json::requireString($body, 'name')),
+        );
     }
 
     public function changePassword(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface

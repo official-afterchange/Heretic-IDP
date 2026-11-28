@@ -161,6 +161,18 @@ Header `Authorization: Bearer <accessToken>`. Body: `currentPassword`, `newPassw
 **204**; every token of the account is revoked, so all sessions (including this one) must log in
 again. Wrong `currentPassword` attempts count toward the failed-login limit.
 
+### `POST /api/account/profiles`
+
+Header `Authorization: Bearer <accessToken>`. Body: `name`.
+**201** `{ "id": "…", "name": "…" }`. **403** past `MAX_PROFILES_PER_USER`, **409** if the name is
+taken or reserved.
+
+### `PUT /api/account/profiles/{uuid}/name`
+
+Header `Authorization: Bearer <accessToken>` (profile owner). Body: `name`.
+**200** `{ "id": "…", "name": "…" }`. **403** during the cooldown (the message gives the date of
+the next allowed change) or if the profile isn't yours, **409** if the name is taken or reserved.
+
 ## Textures
 
 ### `GET /textures/{sha256}`
