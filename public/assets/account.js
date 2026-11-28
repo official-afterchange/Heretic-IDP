@@ -247,7 +247,8 @@ async function renderDashboard() {
       h('button', { type: 'submit', class: 'secondary' }, 'Resend verification email'), msgLine())),
 
     h('h2', {}, 'Profiles'),
-    cards,
+    // replaceChildren() doesn't flatten arrays (h() does): spread them.
+    ...cards,
     h('section', { class: 'panel' },
       h('h2', {}, 'Add a profile'),
       h('form', {
