@@ -74,6 +74,15 @@ case-insensitively (`Steve` and `steve` collide). On rename:
 The profile UUID never changes, so skins, tokens and server data follow the rename.
 With several profiles, `/authenticate` binds none; the launcher picks one via `/refresh`.
 
+## Web account manager
+
+`GET /account` serves an HTML shell; everything else is `public/assets/account.js`, plain JS with
+no build step, calling the same JSON APIs as the launcher. The access token is kept in
+`sessionStorage` (gone when the tab closes), and the DOM is built with `textContent` only.
+The page CSP allows scripts and styles from this origin only, images from this origin and the
+texture host. CI drives it in headless Chromium (`tests/browser/account.mjs`) and fails on any
+console error, which includes CSP violations.
+
 ## Chat signing (1.19+)
 
 `POST /minecraftservices/player/certificates` generates a new RSA-2048 key pair per call (nothing

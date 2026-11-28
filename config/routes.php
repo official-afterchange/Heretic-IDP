@@ -52,6 +52,9 @@ return static function (App $app): void {
     $app->post('/api/account/profiles', [AccountController::class, 'createProfile']);
     $app->put('/api/account/profiles/{uuid}/name', [AccountController::class, 'renameProfile']);
 
+    // Web account manager
+    $app->get('/account', [AccountPageController::class, 'dashboard']);
+
     // Pages opened from email links
     $app->get('/account/verify-email', [AccountPageController::class, 'verifyEmail']);
     $app->get('/account/reset-password', [AccountPageController::class, 'resetPassword']);

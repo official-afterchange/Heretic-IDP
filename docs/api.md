@@ -212,6 +212,12 @@ Header `Authorization: Bearer <accessToken>`. Body: `currentPassword`, `newPassw
 **204**; every token of the account is revoked, so all sessions (including this one) must log in
 again. Wrong `currentPassword` attempts count toward the failed-login limit.
 
+### Web account manager: `GET /account`
+
+Browser page on top of the APIs below: log in, register, forgot password, email verification
+status, profiles (skin / cape upload, rename, add), password change. Assets are
+`/assets/account.{js,css}`; the page sends `script-src 'self'` with no inline script.
+
 ### Email verification
 
 A verification mail is sent on registration with a link to `GET /account/verify-email?token=…`
