@@ -69,6 +69,23 @@ final readonly class ProfileRepository
         return $stmt->fetchAll();
     }
 
+    /**
+     * @param 'default'|'slim' $model
+     */
+    public function setSkin(string $id, ?string $hash, string $model = 'default'): void
+    {
+        $this->db
+            ->prepare('UPDATE profiles SET skin_hash = ?, skin_model = ? WHERE id = ?')
+            ->execute([$hash, $model, $id]);
+    }
+
+    public function setCape(string $id, ?string $hash): void
+    {
+        $this->db
+            ->prepare('UPDATE profiles SET cape_hash = ? WHERE id = ?')
+            ->execute([$hash, $id]);
+    }
+
     public function create(string $userId, string $name): string
     {
         $id = Uuid::v4();
