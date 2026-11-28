@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Heretic\Idp\Controller;
 
+use Heretic\Idp\Http\ClientIp;
 use Heretic\Idp\Http\Json;
 use Heretic\Idp\Service\AuthService;
 use Heretic\Idp\Support\Uuid;
@@ -13,8 +14,10 @@ use Psr\Http\Message\ServerRequestInterface;
 
 final readonly class AuthController
 {
-    public function __construct(private AuthService $auth)
-    {
+    public function __construct(
+        private AuthService $auth,
+        private ClientIp $clientIp,
+    ) {
     }
 
     public function authenticate(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
@@ -26,6 +29,7 @@ final readonly class AuthController
             Json::requireString($body, 'password'),
             Json::optionalString($body, 'clientToken'),
             ($body['requestUser'] ?? false) === true,
+            $this->clientIp->of($request),
         ));
     }
 
@@ -75,6 +79,7 @@ final readonly class AuthController
         $this->auth->signout(
             Json::requireString($body, 'username'),
             Json::requireString($body, 'password'),
+            $this->clientIp->of($request),
         );
 
         return Json::noContent($response);

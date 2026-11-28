@@ -48,3 +48,13 @@ CREATE TABLE IF NOT EXISTS joins (
     KEY idx_joins_created (created_at),
     CONSTRAINT fk_joins_profile FOREIGN KEY (profile_id) REFERENCES profiles (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Failed login attempts, bucketed by hashed login and by client IP.
+CREATE TABLE IF NOT EXISTS login_failures (
+    id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    bucket     CHAR(64)     CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    created_at INT UNSIGNED NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_login_failures_bucket (bucket, created_at),
+    KEY idx_login_failures_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

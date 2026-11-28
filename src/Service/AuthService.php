@@ -22,15 +22,21 @@ final class AuthService
         private readonly ProfileRepository $profiles,
         private readonly TokenRepository $tokens,
         private readonly ProfileSerializer $serializer,
+        private readonly LoginRateLimiter $rateLimiter,
     ) {
     }
 
     /**
      * @return array<string, mixed>
      */
-    public function authenticate(string $login, string $password, ?string $clientToken, bool $requestUser): array
-    {
-        $user = $this->verifyCredentials($login, $password);
+    public function authenticate(
+        string $login,
+        string $password,
+        ?string $clientToken,
+        bool $requestUser,
+        ?string $ip = null,
+    ): array {
+        $user = $this->verifyCredentials($login, $password, $ip);
         $clientToken ??= Uuid::v4();
 
         $profiles = $this->profiles->findByUser($user['id']);
@@ -109,9 +115,9 @@ final class AuthService
         $this->tokens->delete($accessToken);
     }
 
-    public function signout(string $login, string $password): void
+    public function signout(string $login, string $password, ?string $ip = null): void
     {
-        $user = $this->verifyCredentials($login, $password);
+        $user = $this->verifyCredentials($login, $password, $ip);
         $this->tokens->deleteByUser($user['id']);
     }
 
@@ -139,8 +145,10 @@ final class AuthService
     /**
      * @return array{id: string, email: string, password_hash: string, created_at: int}
      */
-    private function verifyCredentials(string $login, string $password): array
+    private function verifyCredentials(string $login, string $password, ?string $ip): array
     {
+        $this->rateLimiter->assertAllowed($login, $ip);
+
         $user = match (true) {
             str_contains($login, '@') => $this->users->findByEmail($login),
             PlayerName::isValid($login) => $this->users->findByProfileName($login),
@@ -150,12 +158,16 @@ final class AuthService
         if ($user === null) {
             // Burn comparable time so response timing doesn't reveal whether the account exists.
             password_verify($password, self::$dummyHash ??= password_hash('heretic-dummy', PASSWORD_DEFAULT));
+            $this->rateLimiter->recordFailure($login, $ip);
             throw YggdrasilException::invalidCredentials();
         }
 
         if (!password_verify($password, $user['password_hash'])) {
+            $this->rateLimiter->recordFailure($login, $ip);
             throw YggdrasilException::invalidCredentials();
         }
+
+        $this->rateLimiter->clearLogin($login);
 
         if (password_needs_rehash($user['password_hash'], PASSWORD_DEFAULT)) {
             $this->users->updatePasswordHash($user['id'], password_hash($password, PASSWORD_DEFAULT));

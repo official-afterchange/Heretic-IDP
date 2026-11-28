@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 use Heretic\Idp\Config;
 use Heretic\Idp\Repository\JoinRepository;
+use Heretic\Idp\Repository\LoginFailureRepository;
 use Heretic\Idp\Repository\TokenRepository;
 
 $container = require dirname(__DIR__) . '/config/bootstrap.php';
@@ -15,5 +16,7 @@ $tokens = $container->get(TokenRepository::class)
     ->deleteIssuedBefore(time() - $config->tokenRefreshableSeconds);
 $joins = $container->get(JoinRepository::class)
     ->deleteOlderThan($config->joinTtlSeconds);
+$failures = $container->get(LoginFailureRepository::class)
+    ->deleteOlderThan(time() - $config->rateLimitWindowSeconds);
 
-echo "Deleted $tokens expired tokens and $joins stale joins.\n";
+echo "Deleted $tokens expired tokens, $joins stale joins and $failures old login failures.\n";
