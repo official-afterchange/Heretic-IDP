@@ -1,0 +1,77 @@
+# Development Setup Guide
+
+## Requirements
+
+- PHP 8.5 with `pdo_mysql`, `openssl`, `json`
+- Composer 2
+- MariaDB 10.6+
+
+## Install
+
+```bash
+git clone https://github.com/official-afterchange/heretic-idp.git
+cd heretic-idp
+composer install
+cp .env.example .env        # then edit DB credentials and URLs
+```
+
+## Database
+
+```sql
+CREATE DATABASE heretic_idp CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'heretic'@'localhost' IDENTIFIED BY 'change-me';
+GRANT ALL PRIVILEGES ON heretic_idp.* TO 'heretic'@'localhost';
+```
+
+```bash
+mysql -u heretic -p heretic_idp < database/schema.sql
+```
+
+## Signing key
+
+```bash
+composer keys               # writes storage/keys/signing.pem (RSA 4096)
+```
+
+Keep this file secret and backed up. It is git-ignored.
+
+## Create a test account
+
+```bash
+echo "my-password" | php bin/create-user.php me@example.com Steve
+```
+
+## Run
+
+```bash
+composer start              # http://localhost:8080
+curl http://localhost:8080/ # API metadata
+```
+
+Login test:
+
+```bash
+curl -X POST http://localhost:8080/authserver/authenticate \
+  -H "Content-Type: application/json" \
+  -d '{"username":"me@example.com","password":"my-password","requestUser":true}'
+```
+
+## Using it from a client
+
+Start Minecraft with authlib-injector pointing at the server:
+
+```
+-javaagent:authlib-injector.jar=http://localhost:8080
+```
+
+Game servers need the same agent so that `/hasJoined` goes to Heretic IDP.
+
+## Maintenance
+
+Run `php bin/cleanup.php` periodically (e.g. hourly) to purge expired tokens and joins.
+
+## Tests
+
+```bash
+composer test
+```

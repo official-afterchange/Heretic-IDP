@@ -1,0 +1,33 @@
+<?php
+
+declare(strict_types=1);
+
+use Heretic\Idp\Controller\AuthController;
+use Heretic\Idp\Controller\MetaController;
+use Heretic\Idp\Controller\ProfileController;
+use Heretic\Idp\Controller\SessionController;
+use Heretic\Idp\Controller\TextureController;
+use Slim\App;
+
+return static function (App $app): void {
+    // API metadata (authlib-injector discovery)
+    $app->get('/', [MetaController::class, 'index']);
+
+    // Auth server
+    $app->post('/authserver/authenticate', [AuthController::class, 'authenticate']);
+    $app->post('/authserver/refresh', [AuthController::class, 'refresh']);
+    $app->post('/authserver/validate', [AuthController::class, 'validate']);
+    $app->post('/authserver/invalidate', [AuthController::class, 'invalidate']);
+    $app->post('/authserver/signout', [AuthController::class, 'signout']);
+
+    // Session server
+    $app->post('/sessionserver/session/minecraft/join', [SessionController::class, 'join']);
+    $app->get('/sessionserver/session/minecraft/hasJoined', [SessionController::class, 'hasJoined']);
+    $app->get('/sessionserver/session/minecraft/profile/{uuid}', [SessionController::class, 'profile']);
+
+    // Profile API
+    $app->post('/api/profiles/minecraft', [ProfileController::class, 'lookupByNames']);
+
+    // Texture hosting
+    $app->get('/textures/{hash}', [TextureController::class, 'show']);
+};

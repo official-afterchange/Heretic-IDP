@@ -1,0 +1,119 @@
+# API Reference
+
+All bodies are JSON. UUIDs are unsigned (32 hex chars). Errors use the Yggdrasil format:
+
+```json
+{ "error": "ForbiddenOperationException", "errorMessage": "Invalid token." }
+```
+
+| Status | `error`                       | When                                  |
+|--------|-------------------------------|---------------------------------------|
+| 400    | `IllegalArgumentException`    | Missing/invalid field                 |
+| 403    | `ForbiddenOperationException` | Bad credentials, bad token, bad profile |
+| 404    | `Not Found`                   | Unknown route / texture               |
+
+Every response carries `X-Authlib-Injector-API-Location: /`.
+
+---
+
+## Metadata
+
+### `GET /`
+
+```json
+{
+  "meta": {
+    "serverName": "Heretic IDP",
+    "implementationName": "Heretic IDP",
+    "implementationVersion": "0.1.0",
+    "feature.non_email_login": true
+  },
+  "skinDomains": ["localhost"],
+  "signaturePublickey": "-----BEGIN PUBLIC KEY-----\n..."
+}
+```
+
+## Auth server
+
+### `POST /authserver/authenticate`
+
+Request: `username` (email **or** player name), `password`, optional `clientToken`, `requestUser`.
+
+```json
+{
+  "accessToken": "…32 hex…",
+  "clientToken": "…",
+  "availableProfiles": [{ "id": "…", "name": "Steve" }],
+  "selectedProfile": { "id": "…", "name": "Steve" },
+  "user": { "id": "…", "properties": [] }
+}
+```
+
+`selectedProfile` is present only when the account has exactly one profile. `user` only with `requestUser: true`.
+
+### `POST /authserver/refresh`
+
+Request: `accessToken`, optional `clientToken`, `requestUser`, `selectedProfile: {id, name}`
+(only if the token has no profile yet). Returns a new `accessToken`; the old one is revoked.
+
+### `POST /authserver/validate`
+
+Request: `accessToken`, optional `clientToken`. **204** if valid, **403** otherwise.
+
+### `POST /authserver/invalidate`
+
+Request: `accessToken`. Always **204**.
+
+### `POST /authserver/signout`
+
+Request: `username`, `password`. Revokes all tokens of the account. **204**.
+
+## Session server
+
+### `POST /sessionserver/session/minecraft/join`
+
+Request: `accessToken`, `selectedProfile` (UUID of the token's profile), `serverId`. **204**.
+
+### `GET /sessionserver/session/minecraft/hasJoined?username=&serverId=[&ip=]`
+
+**200** with the signed profile if the player joined within `JOIN_TTL_SECONDS`, otherwise **204**.
+
+### `GET /sessionserver/session/minecraft/profile/{uuid}[?unsigned=false]`
+
+**200** with the profile (signed only with `unsigned=false`), **204** if unknown.
+
+```json
+{
+  "id": "…",
+  "name": "Steve",
+  "properties": [
+    { "name": "textures", "value": "<base64 JSON>", "signature": "<base64>" }
+  ]
+}
+```
+
+Decoded `value`:
+
+```json
+{
+  "timestamp": 1764355200000,
+  "profileId": "…",
+  "profileName": "Steve",
+  "textures": {
+    "SKIN": { "url": "http://localhost:8080/textures/<sha256>", "metadata": { "model": "slim" } },
+    "CAPE": { "url": "http://localhost:8080/textures/<sha256>" }
+  }
+}
+```
+
+## Profiles API
+
+### `POST /api/profiles/minecraft`
+
+Body: `["Steve", "Alex"]` (max 10). Returns `[{ "id": "…", "name": "Steve" }]` for names that exist.
+
+## Textures
+
+### `GET /textures/{sha256}`
+
+Serves `storage/textures/{sha256}.png` as `image/png`, **404** otherwise.

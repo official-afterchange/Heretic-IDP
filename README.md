@@ -23,8 +23,13 @@ Full project documentation, setup guides, and architecture specifications can be
 git clone https://github.com/official-afterchange/heretic-idp.git
 cd heretic-idp
 composer install
-
+cp .env.example .env
+mysql -u heretic -p heretic_idp < database/schema.sql
+composer keys
+composer start
 ```
 
+See the [setup guide](./docs/setup.md) for details.
+
 ## Heretic Ecosystem
-- [Heretic Launcher](https://https://github.com/official-afterchange/heretic-launcher) - The Custom Minecraft Client / Launcher
+- [Heretic Launcher](https://github.com/official-afterchange/heretic-launcher) - The Custom Minecraft Client / Launcher
