@@ -38,6 +38,8 @@ jobs:
       DB_PASS: heretic
       MAILER_DSN: smtp://127.0.0.1:1025
       MAILPIT_URL: http://127.0.0.1:8025
+      # Smoke + browser tests register several accounts from 127.0.0.1
+      REGISTER_LIMIT_PER_IP: '20'
 
     steps:
       - uses: actions/checkout@v5
@@ -70,6 +72,25 @@ jobs:
 
       - name: Smoke test
         run: tests/smoke/run.sh http://127.0.0.1:8080
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Browser test (Playwright, Chromium)
+        working-directory: tests/browser
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+          node account.mjs http://127.0.0.1:8080
+
+      - name: Upload browser failure screenshot
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-failure
+          path: tests/browser/browser-failure.png
+          if-no-files-found: ignore
 
       - name: Server log
         if: always()

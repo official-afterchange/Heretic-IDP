@@ -35,6 +35,49 @@ final readonly class AccountPageController
         );
     }
 
+    /**
+     * GET /account: single-page account manager (public/assets/account.js) on top of the JSON APIs.
+     */
+    public function dashboard(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
+    {
+        $name = $this->e($this->config->serverName);
+        $html = <<<HTML
+            <!doctype html>
+            <html lang="en">
+            <head>
+              <meta charset="utf-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1">
+              <title>Account · {$name}</title>
+              <link rel="stylesheet" href="/assets/account.css">
+              <script src="/assets/account.js" defer></script>
+            </head>
+            <body data-server-name="{$name}">
+              <main id="app"><noscript>JavaScript is required to manage your account.</noscript></main>
+            </body>
+            </html>
+            HTML;
+
+        // Skins may be served from another origin (TEXTURES_BASE_URL).
+        $textures = parse_url($this->config->texturesBaseUrl);
+        $textureOrigin = isset($textures['scheme'], $textures['host'])
+            ? $textures['scheme'] . '://' . $textures['host'] . (isset($textures['port']) ? ':' . $textures['port'] : '')
+            : '';
+
+        $response->getBody()->write($html);
+
+        return $response
+            ->withHeader('Content-Type', 'text/html; charset=utf-8')
+            ->withHeader('Cache-Control', 'no-store')
+            ->withHeader('Referrer-Policy', 'no-referrer')
+            ->withHeader('X-Frame-Options', 'DENY')
+            ->withHeader('X-Content-Type-Options', 'nosniff')
+            ->withHeader(
+                'Content-Security-Policy',
+                "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' {$textureOrigin}; "
+                . "connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
+            );
+    }
+
     public function resetPassword(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
         $token = $request->getQueryParams()['token'] ?? '';

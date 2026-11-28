@@ -8,3 +8,6 @@
 !/storage/keys/.gitkeep
 /storage/textures/*
 !/storage/textures/.gitkeep
+
+/tests/browser/node_modules/
+/tests/browser/browser-failure.png

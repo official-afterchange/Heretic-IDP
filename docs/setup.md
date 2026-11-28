@@ -8,6 +8,7 @@ No PHP or MariaDB needed, only Docker:
 docker compose up --build        # http://localhost:8080
 ```
 
+Account management in the browser: http://localhost:8080/account
 Outgoing mails (verification, password reset) are caught by Mailpit: http://localhost:8025
 
 On start the container applies the schema (`bin/migrate.php`) and creates the signing key if
@@ -108,5 +109,7 @@ Run `php bin/cleanup.php` periodically (e.g. hourly) to purge expired tokens and
 ## Tests
 
 ```bash
-composer test
+composer test                                   # unit tests
+tests/smoke/run.sh http://localhost:8080        # end to end (curl + jq, empty DB)
+cd tests/browser && npm i --no-save playwright@1.49.1 && npx playwright install chromium   && node account.mjs http://localhost:8080     # /account in headless Chromium
 ```

@@ -288,6 +288,19 @@ else
   echo "skip password reset (MAILPIT_URL not set)"
 fi
 
+# --- web account page and its static assets
+request GET /account -D "$TMP/headers"
+expect "account page" 200
+if grep -qi "^content-security-policy:.*script-src 'self'" "$TMP/headers"; then
+  echo "ok   account page has a strict CSP"
+else
+  echo "FAIL account page CSP missing"; FAILURES=$((FAILURES + 1))
+fi
+request GET /assets/account.js
+expect "account.js served" 200
+request GET /assets/account.css
+expect "account.css served" 200
+
 # --- errors
 request GET /does-not-exist
 expect "unknown route" 404
