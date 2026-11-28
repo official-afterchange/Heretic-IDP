@@ -25,6 +25,14 @@ final class YggdrasilException extends RuntimeException
         return new self(403, 'ForbiddenOperationException', 'Invalid credentials. Invalid username or password.');
     }
 
+    /**
+     * Mojang answered rate-limited logins with this exact 403 message.
+     */
+    public static function tooManyAttempts(): self
+    {
+        return new self(403, 'ForbiddenOperationException', 'Invalid credentials.');
+    }
+
     public static function invalidToken(): self
     {
         return new self(403, 'ForbiddenOperationException', 'Invalid token.');

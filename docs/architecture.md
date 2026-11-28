@@ -28,6 +28,7 @@ bin/                    CLI tools (keys, user creation, cleanup)
 | `profiles` | Player identity (UUID, name, skin/cape hashes). A user may own several. |
 | `tokens`   | Access tokens, bound to a client token, a user and optionally a profile |
 | `joins`    | Short-lived proof that a client joined a server (`serverId`)            |
+| `login_failures` | Failed logins, bucketed by SHA-256 of the login and of the client IP |
 
 All ids are "unsigned" UUIDs (32 hex chars, no dashes), all timestamps are unix seconds.
 
@@ -43,6 +44,18 @@ authenticate ──► token issued (bound to profile if the user has exactly on
 
 Each user keeps at most `MAX_TOKENS_PER_USER` tokens; the oldest are dropped. `/signout` revokes
 all of a user's tokens; `/invalidate` revokes one.
+
+## Login rate limiting
+
+`/authenticate` and `/signout` count failed logins in a sliding window
+(`RATE_LIMIT_WINDOW_SECONDS`, 5 min by default):
+
+- at most `RATE_LIMIT_PER_LOGIN` failures per login (email or player name),
+- at most `RATE_LIMIT_PER_IP` failures per client IP.
+
+Past the limit the server answers `403 ForbiddenOperationException` / `Invalid credentials.`
+(the message Mojang used), even with a correct password. A successful login clears that login's
+counter. Logins and IPs are only stored as SHA-256 hashes.
 
 ## Server join flow
 
@@ -73,5 +86,4 @@ Their host must appear in `skinDomains` or the vanilla client will refuse to loa
 
 - Registration and account management (use `bin/create-user.php` for now)
 - Skin/cape upload (`PUT/DELETE /api/user/profile/{uuid}/{textureType}`)
-- Rate limiting on `/authenticate`
 - Microsoft account linking / migration

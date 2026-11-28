@@ -30,6 +30,9 @@ final readonly class Config
         public int $maxTokensPerUser,
         public int $joinTtlSeconds,
         public bool $trustProxy,
+        public int $rateLimitWindowSeconds,
+        public int $rateLimitPerLogin,
+        public int $rateLimitPerIp,
     ) {
     }
 
@@ -71,6 +74,9 @@ final readonly class Config
             maxTokensPerUser: max(1, (int) $get('MAX_TOKENS_PER_USER', '10')),
             joinTtlSeconds: (int) $get('JOIN_TTL_SECONDS', '30'),
             trustProxy: $bool('TRUST_PROXY'),
+            rateLimitWindowSeconds: max(1, (int) $get('RATE_LIMIT_WINDOW_SECONDS', '300')),
+            rateLimitPerLogin: max(1, (int) $get('RATE_LIMIT_PER_LOGIN', '5')),
+            rateLimitPerIp: max(1, (int) $get('RATE_LIMIT_PER_IP', '20')),
         );
     }
 }
