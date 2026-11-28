@@ -16,7 +16,9 @@ Dotenv::createImmutable($rootDir)->safeLoad();
 $builder = new ContainerBuilder();
 $builder->useAutowiring(true);
 $builder->addDefinitions([
-    Config::class => static fn (): Config => Config::fromEnv($_ENV, $rootDir),
+    // Real environment variables (getenv) plus values loaded from .env ($_ENV).
+    // $_ENV alone is not enough: PHP's default variables_order ("GPCS") leaves it empty.
+    Config::class => static fn (): Config => Config::fromEnv(array_merge(getenv(), $_ENV), $rootDir),
 
     PDO::class => static function (ContainerInterface $c): PDO {
         $config = $c->get(Config::class);
