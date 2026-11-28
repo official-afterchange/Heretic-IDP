@@ -32,6 +32,7 @@ bin/                    CLI tools (keys, user creation, cleanup)
 | `rate_limit_hits` | Other rate-limited actions (registrations per IP)                  |
 | `profile_name_history` | Previous names of each profile (rename cooldown, name reservation) |
 | `schema_migrations` | Applied migration versions                                     |
+| `email_tokens` | Single-use verification / reset links (SHA-256 of the token only)     |
 
 All ids are "unsigned" UUIDs (32 hex chars, no dashes), all timestamps are unix seconds.
 
@@ -73,6 +74,15 @@ case-insensitively (`Steve` and `steve` collide). On rename:
 The profile UUID never changes, so skins, tokens and server data follow the rename.
 With several profiles, `/authenticate` binds none; the launcher picks one via `/refresh`.
 
+## Email
+
+Mails go through Symfony Mailer (`MAILER_DSN`, `null://null` discards them). A send failure is
+logged and never fails the request: the user can ask for the mail again. Links point to small
+HTML pages served by the IdP (`/account/verify-email`, `/account/reset-password`) sent with
+`Referrer-Policy: no-referrer`, `no-store` and a strict CSP, since the token is in the URL.
+Only SHA-256 hashes of tokens are stored; tokens are single use and a new one replaces the
+previous ones.
+
 ## Migrations
 
 `bin/migrate.php` applies `database/migrations/*.sql` in name order and records each version in
@@ -109,5 +119,4 @@ files are stored once. Files no longer referenced by any profile are kept for no
 
 ## Not yet implemented
 
-- Email verification and password reset by email
 - Microsoft account linking / migration

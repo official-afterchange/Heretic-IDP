@@ -8,10 +8,11 @@ use Heretic\Idp\Config;
 use Heretic\Idp\Http\BearerToken;
 use Heretic\Idp\Http\ClientIp;
 use Heretic\Idp\Http\Json;
-use Heretic\Idp\Repository\RateLimitHitRepository;
+use Heretic\Idp\Service\AccountEmailService;
 use Heretic\Idp\Service\AccountService;
 use Heretic\Idp\Service\AuthService;
 use Heretic\Idp\Service\ProfileService;
+use Heretic\Idp\Service\RateLimiter;
 use Heretic\Idp\Support\Uuid;
 use Heretic\Idp\Yggdrasil\YggdrasilException;
 use Psr\Http\Message\ResponseInterface;
@@ -27,8 +28,9 @@ final readonly class AccountController
         private AccountService $accounts,
         private AuthService $auth,
         private ClientIp $clientIp,
-        private RateLimitHitRepository $hits,
+        private RateLimiter $rateLimiter,
         private ProfileService $profiles,
+        private AccountEmailService $emails,
     ) {
     }
 
@@ -40,13 +42,13 @@ final readonly class AccountController
 
         $ip = $this->clientIp->of($request);
         if ($ip !== null) {
-            $bucket = hash('sha256', 'register:' . $ip);
-            $since = time() - $this->config->registerLimitWindowSeconds;
-            if ($this->hits->countSince($bucket, $since) >= $this->config->registerLimitPerIp) {
-                throw new YggdrasilException(429, 'TooManyRequests', 'Too many registrations, try again later.');
-            }
-            // Count every attempt, not only successes, so the endpoint can't be used to probe names cheaply.
-            $this->hits->record($bucket);
+            // Every attempt counts, not only successes, so the endpoint can't be used to probe names cheaply.
+            $this->rateLimiter->hit(
+                'register',
+                $ip,
+                $this->config->registerLimitPerIp,
+                $this->config->registerLimitWindowSeconds,
+            );
         }
 
         $body = Json::body($request);
@@ -55,8 +57,47 @@ final readonly class AccountController
             Json::requireString($body, 'password'),
             Json::requireString($body, 'playerName'),
         );
+        $this->emails->sendVerification($ids['userId']);
 
         return Json::respond($response, $this->accounts->describe($ids['userId']), 201);
+    }
+
+    public function resendVerification(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
+    {
+        $token = $this->auth->requireBearer(BearerToken::from($request));
+        $this->emails->sendVerification($token['user_id']);
+
+        return Json::noContent($response);
+    }
+
+    public function verifyEmail(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
+    {
+        $body = Json::body($request);
+        if (!$this->emails->verify(Json::requireString($body, 'token'))) {
+            throw YggdrasilException::forbidden('Invalid or expired verification link.');
+        }
+
+        return Json::noContent($response);
+    }
+
+    public function forgotPassword(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
+    {
+        $body = Json::body($request);
+        $this->emails->requestPasswordReset(Json::requireString($body, 'email'), $this->clientIp->of($request));
+
+        // Same answer whether or not the account exists.
+        return Json::noContent($response);
+    }
+
+    public function resetPassword(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
+    {
+        $body = Json::body($request);
+        $this->emails->resetPassword(
+            Json::requireString($body, 'token'),
+            Json::requireString($body, 'newPassword'),
+        );
+
+        return Json::noContent($response);
     }
 
     public function me(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface

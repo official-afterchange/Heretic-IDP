@@ -13,7 +13,7 @@ All bodies are JSON. UUIDs are unsigned (32 hex chars). Errors use the Yggdrasil
 | 403    | `ForbiddenOperationException` | Bad credentials, bad token, bad profile |
 | 404    | `Not Found`                   | Unknown route / texture               |
 | 409    | `Conflict`                    | Email or player name already taken    |
-| 429    | `TooManyRequests`             | Too many registrations from this IP   |
+| 429    | `TooManyRequests`             | Rate limit hit (registration, mails)  |
 
 Every response carries `X-Authlib-Injector-API-Location: /`.
 
@@ -160,6 +160,25 @@ Header `Authorization: Bearer <accessToken>`.
 Header `Authorization: Bearer <accessToken>`. Body: `currentPassword`, `newPassword`.
 **204**; every token of the account is revoked, so all sessions (including this one) must log in
 again. Wrong `currentPassword` attempts count toward the failed-login limit.
+
+### Email verification
+
+A verification mail is sent on registration with a link to `GET /account/verify-email?token=…`
+(HTML page, valid 24 h, single use). `GET /api/account` exposes `emailVerified`.
+With `REQUIRE_EMAIL_VERIFICATION=true`, `/authserver/authenticate` answers 403 until it is verified.
+
+- `POST /api/account/email/resend` (bearer): new link, previous ones stop working. **204**,
+  **400** if already verified, **429** past 3 per hour.
+- `POST /api/account/email/verify` `{token}`: same as the link, for a launcher-side flow. **204** / **403**.
+
+### Password reset
+
+- `POST /api/account/password/forgot` `{email}`: **always 204**, whether the account exists or not.
+  Sends a link to `GET /account/reset-password?token=…` (HTML form, valid 1 h). Limited to 3 per
+  email and 5 per IP per hour (**429**).
+- `POST /api/account/password/reset` `{token, newPassword}`: **204**, revokes every token of the
+  account and marks the email as verified. **400** if the password is invalid (the link stays
+  usable), **403** if the link is invalid, expired or already used.
 
 ### `POST /api/account/profiles`
 

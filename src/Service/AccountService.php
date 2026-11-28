@@ -90,7 +90,7 @@ final readonly class AccountService
     }
 
     /**
-     * @return array{id: string, email: string, createdAt: int, profiles: list<array{id: string, name: string}>}
+     * @return array{id: string, email: string, emailVerified: bool, createdAt: int, profiles: list<array{id: string, name: string}>}
      */
     public function describe(string $userId): array
     {
@@ -102,6 +102,7 @@ final readonly class AccountService
         return [
             'id' => $user['id'],
             'email' => $user['email'],
+            'emailVerified' => $user['email_verified_at'] !== null,
             'createdAt' => $user['created_at'],
             'profiles' => array_map(
                 static fn (array $p): array => ['id' => $p['id'], 'name' => $p['name']],
@@ -110,7 +111,7 @@ final readonly class AccountService
         ];
     }
 
-    private static function assertPasswordPolicy(string $password): void
+    public static function assertPasswordPolicy(string $password): void
     {
         if (strlen($password) < self::PASSWORD_MIN_LENGTH) {
             throw YggdrasilException::illegalArgument(

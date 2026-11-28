@@ -8,6 +8,8 @@ No PHP or MariaDB needed, only Docker:
 docker compose up --build        # http://localhost:8080
 ```
 
+Outgoing mails (verification, password reset) are caught by Mailpit: http://localhost:8025
+
 On start the container applies the schema (`bin/migrate.php`) and creates the signing key if
 missing. The key, the textures and the database live in named volumes (`keys`, `textures`, `db`),
 so they survive restarts and rebuilds. `docker compose down -v` wipes everything, **including the

@@ -13,12 +13,22 @@ services:
       DB_NAME: heretic_idp
       DB_USER: heretic
       DB_PASS: heretic
+      MAILER_DSN: smtp://mailpit:1025
+      MAIL_FROM: Heretic IDP <no-reply@heretic.local>
     volumes:
       - keys:/var/www/html/storage/keys
       - textures:/var/www/html/storage/textures
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  # Catches every outgoing mail; web UI on http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
 
   db:
     image: mariadb:11.4

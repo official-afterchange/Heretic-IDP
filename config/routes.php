@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Heretic\Idp\Controller\AccountController;
+use Heretic\Idp\Controller\AccountPageController;
 use Heretic\Idp\Controller\AuthController;
 use Heretic\Idp\Controller\MetaController;
 use Heretic\Idp\Controller\ProfileController;
@@ -36,8 +37,16 @@ return static function (App $app): void {
     $app->post('/api/account/register', [AccountController::class, 'register']);
     $app->get('/api/account', [AccountController::class, 'me']);
     $app->post('/api/account/password', [AccountController::class, 'changePassword']);
+    $app->post('/api/account/email/resend', [AccountController::class, 'resendVerification']);
+    $app->post('/api/account/email/verify', [AccountController::class, 'verifyEmail']);
+    $app->post('/api/account/password/forgot', [AccountController::class, 'forgotPassword']);
+    $app->post('/api/account/password/reset', [AccountController::class, 'resetPassword']);
     $app->post('/api/account/profiles', [AccountController::class, 'createProfile']);
     $app->put('/api/account/profiles/{uuid}/name', [AccountController::class, 'renameProfile']);
+
+    // Pages opened from email links
+    $app->get('/account/verify-email', [AccountPageController::class, 'verifyEmail']);
+    $app->get('/account/reset-password', [AccountPageController::class, 'resetPassword']);
 
     // Texture hosting
     $app->get('/textures/{hash}', [TextureController::class, 'show']);

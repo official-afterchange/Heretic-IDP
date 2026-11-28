@@ -24,6 +24,9 @@ jobs:
         options: >-
           --health-cmd="healthcheck.sh --connect --innodb_initialized"
           --health-interval=5s --health-timeout=5s --health-retries=20
+      mailpit:
+        image: axllent/mailpit:latest
+        ports: ['1025:1025', '8025:8025']
 
     env:
       APP_DEBUG: 'true'
@@ -33,6 +36,8 @@ jobs:
       DB_NAME: heretic_idp
       DB_USER: heretic
       DB_PASS: heretic
+      MAILER_DSN: smtp://127.0.0.1:1025
+      MAILPIT_URL: http://127.0.0.1:8025
 
     steps:
       - uses: actions/checkout@v5
@@ -81,6 +86,8 @@ jobs:
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:8080/ > /dev/null && break; sleep 1; done
 
       - name: Smoke test against the container
+        env:
+          MAILPIT_URL: http://127.0.0.1:8025
         run: tests/smoke/run.sh http://127.0.0.1:8080
 
       - name: Restart keeps the signing key

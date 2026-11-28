@@ -39,6 +39,9 @@ final readonly class Config
         public int $maxProfilesPerUser,
         public int $nameChangeCooldownDays,
         public int $nameReservationDays,
+        public string $mailerDsn,
+        public string $mailFrom,
+        public bool $requireEmailVerification,
     ) {
     }
 
@@ -89,6 +92,10 @@ final readonly class Config
             maxProfilesPerUser: max(1, (int) $get('MAX_PROFILES_PER_USER', '3')),
             nameChangeCooldownDays: max(0, (int) $get('NAME_CHANGE_COOLDOWN_DAYS', '30')),
             nameReservationDays: max(0, (int) $get('NAME_RESERVATION_DAYS', '37')),
+            // null://null discards mails: set a real DSN (smtp://user:pass@host:port) in production.
+            mailerDsn: $get('MAILER_DSN', 'null://null'),
+            mailFrom: $get('MAIL_FROM', 'Heretic IDP <no-reply@localhost>'),
+            requireEmailVerification: $bool('REQUIRE_EMAIL_VERIFICATION'),
         );
     }
 }
