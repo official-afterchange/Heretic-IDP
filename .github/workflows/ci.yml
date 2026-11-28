@@ -52,8 +52,8 @@ jobs:
       - name: Unit tests
         run: vendor/bin/phpunit
 
-      - name: Load schema
-        run: mysql -h 127.0.0.1 -u heretic -pheretic heretic_idp < database/schema.sql
+      - name: Load schema (twice, must be idempotent)
+        run: php bin/migrate.php && php bin/migrate.php
 
       - name: Generate signing key
         run: php bin/generate-keys.php
@@ -69,3 +69,28 @@ jobs:
       - name: Server log
         if: always()
         run: cat server.log || true
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build and start the stack
+        run: |
+          docker compose up -d --build
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:8080/ > /dev/null && break; sleep 1; done
+
+      - name: Smoke test against the container
+        run: tests/smoke/run.sh http://127.0.0.1:8080
+
+      - name: Restart keeps the signing key
+        run: |
+          before=$(curl -fs http://127.0.0.1:8080/ | jq -r .signaturePublickey)
+          docker compose restart app
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:8080/ > /dev/null && break; sleep 1; done
+          after=$(curl -fs http://127.0.0.1:8080/ | jq -r .signaturePublickey)
+          test "$before" = "$after"
+
+      - name: Container logs
+        if: always()
+        run: docker compose logs

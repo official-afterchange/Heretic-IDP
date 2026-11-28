@@ -1,0 +1,11 @@
+.git
+.github
+.idea
+.vscode
+.phpunit.cache
+vendor
+docs
+tests
+.env
+storage/keys/*
+storage/textures/*
