@@ -90,11 +90,7 @@ final readonly class ProfileTextureController
             throw new HttpNotFoundException($request);
         }
 
-        $accessToken = BearerToken::from($request);
-        $token = $accessToken === null ? null : $this->auth->findValidToken($accessToken);
-        if ($token === null) {
-            throw new YggdrasilException(401, 'Unauthorized', 'Missing or invalid access token.');
-        }
+        $token = $this->auth->requireBearer(BearerToken::from($request));
 
         $profile = $this->profiles->findById($profileId);
         if ($profile === null) {

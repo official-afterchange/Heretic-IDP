@@ -143,6 +143,21 @@ final class AuthService
     }
 
     /**
+     * Resolves an "Authorization: Bearer" token for the account APIs, or fails with 401.
+     *
+     * @return array{access_token: string, client_token: string, user_id: string, profile_id: ?string, issued_at: int}
+     */
+    public function requireBearer(?string $accessToken): array
+    {
+        $token = $accessToken === null ? null : $this->findValidToken($accessToken);
+        if ($token === null) {
+            throw YggdrasilException::unauthorized();
+        }
+
+        return $token;
+    }
+
+    /**
      * @return array{id: string, email: string, password_hash: string, created_at: int}
      */
     private function verifyCredentials(string $login, string $password, ?string $ip): array

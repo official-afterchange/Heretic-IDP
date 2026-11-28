@@ -33,6 +33,9 @@ final readonly class Config
         public int $rateLimitWindowSeconds,
         public int $rateLimitPerLogin,
         public int $rateLimitPerIp,
+        public bool $registrationEnabled,
+        public int $registerLimitWindowSeconds,
+        public int $registerLimitPerIp,
     ) {
     }
 
@@ -77,6 +80,9 @@ final readonly class Config
             rateLimitWindowSeconds: max(1, (int) $get('RATE_LIMIT_WINDOW_SECONDS', '300')),
             rateLimitPerLogin: max(1, (int) $get('RATE_LIMIT_PER_LOGIN', '5')),
             rateLimitPerIp: max(1, (int) $get('RATE_LIMIT_PER_IP', '20')),
+            registrationEnabled: $bool('REGISTRATION_ENABLED', true),
+            registerLimitWindowSeconds: max(1, (int) $get('REGISTER_LIMIT_WINDOW_SECONDS', '3600')),
+            registerLimitPerIp: max(1, (int) $get('REGISTER_LIMIT_PER_IP', '3')),
         );
     }
 }

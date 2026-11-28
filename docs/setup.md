@@ -41,6 +41,14 @@ Keep this file secret and backed up. It is git-ignored.
 echo "my-password" | php bin/create-user.php me@example.com Steve
 ```
 
+or through the API:
+
+```bash
+curl -X POST http://localhost:8080/api/account/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"me@example.com","password":"my-password","playerName":"Steve"}'
+```
+
 ## Run
 
 ```bash
