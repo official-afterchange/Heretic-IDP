@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_DATABASE: heretic_idp
+          MARIADB_USER: heretic
+          MARIADB_PASSWORD: heretic
+          MARIADB_ROOT_PASSWORD: root
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+
+    env:
+      APP_DEBUG: 'true'
+      APP_URL: http://127.0.0.1:8080
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_NAME: heretic_idp
+      DB_USER: heretic
+      DB_PASS: heretic
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_mysql, openssl, json
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Lint
+        run: find src config public bin tests -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Unit tests
+        run: vendor/bin/phpunit
+
+      - name: Load schema
+        run: mysql -h 127.0.0.1 -u heretic -pheretic heretic_idp < database/schema.sql
+
+      - name: Generate signing key
+        run: php bin/generate-keys.php
+
+      - name: Start server
+        run: |
+          php -S 127.0.0.1:8080 -t public > server.log 2>&1 &
+          for i in $(seq 1 20); do curl -fs http://127.0.0.1:8080/ > /dev/null && break; sleep 0.5; done
+
+      - name: Smoke test
+        run: tests/smoke/run.sh http://127.0.0.1:8080
+
+      - name: Server log
+        if: always()
+        run: cat server.log || true
