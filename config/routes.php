@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Heretic\Idp\Controller\AccountController;
 use Heretic\Idp\Controller\AuthController;
 use Heretic\Idp\Controller\MetaController;
 use Heretic\Idp\Controller\ProfileController;
@@ -30,6 +31,11 @@ return static function (App $app): void {
     $app->post('/api/profiles/minecraft', [ProfileController::class, 'lookupByNames']);
     $app->put('/api/user/profile/{uuid}/{type}', [ProfileTextureController::class, 'upload']);
     $app->delete('/api/user/profile/{uuid}/{type}', [ProfileTextureController::class, 'delete']);
+
+    // Heretic account API
+    $app->post('/api/account/register', [AccountController::class, 'register']);
+    $app->get('/api/account', [AccountController::class, 'me']);
+    $app->post('/api/account/password', [AccountController::class, 'changePassword']);
 
     // Texture hosting
     $app->get('/textures/{hash}', [TextureController::class, 'show']);

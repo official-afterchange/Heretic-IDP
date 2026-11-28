@@ -29,6 +29,7 @@ bin/                    CLI tools (keys, user creation, cleanup)
 | `tokens`   | Access tokens, bound to a client token, a user and optionally a profile |
 | `joins`    | Short-lived proof that a client joined a server (`serverId`)            |
 | `login_failures` | Failed logins, bucketed by SHA-256 of the login and of the client IP |
+| `rate_limit_hits` | Other rate-limited actions (registrations per IP)                  |
 
 All ids are "unsigned" UUIDs (32 hex chars, no dashes), all timestamps are unix seconds.
 
@@ -88,5 +89,6 @@ files are stored once. Files no longer referenced by any profile are kept for no
 
 ## Not yet implemented
 
-- Registration and account management (use `bin/create-user.php` for now)
+- Email verification and password reset by email
+- Adding / renaming profiles after registration
 - Microsoft account linking / migration

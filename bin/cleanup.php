@@ -7,6 +7,7 @@ declare(strict_types=1);
 use Heretic\Idp\Config;
 use Heretic\Idp\Repository\JoinRepository;
 use Heretic\Idp\Repository\LoginFailureRepository;
+use Heretic\Idp\Repository\RateLimitHitRepository;
 use Heretic\Idp\Repository\TokenRepository;
 
 $container = require dirname(__DIR__) . '/config/bootstrap.php';
@@ -19,4 +20,8 @@ $joins = $container->get(JoinRepository::class)
 $failures = $container->get(LoginFailureRepository::class)
     ->deleteOlderThan(time() - $config->rateLimitWindowSeconds);
 
-echo "Deleted $tokens expired tokens, $joins stale joins and $failures old login failures.\n";
+$hits = $container->get(RateLimitHitRepository::class)
+    ->deleteOlderThan(time() - $config->registerLimitWindowSeconds);
+
+echo "Deleted $tokens expired tokens, $joins stale joins, $failures old login failures"
+    . " and $hits old rate-limit hits.\n";

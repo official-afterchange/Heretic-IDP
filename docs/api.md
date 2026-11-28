@@ -12,6 +12,8 @@ All bodies are JSON. UUIDs are unsigned (32 hex chars). Errors use the Yggdrasil
 | 401    | `Unauthorized`                | Missing/invalid bearer token          |
 | 403    | `ForbiddenOperationException` | Bad credentials, bad token, bad profile |
 | 404    | `Not Found`                   | Unknown route / texture               |
+| 409    | `Conflict`                    | Email or player name already taken    |
+| 429    | `TooManyRequests`             | Too many registrations from this IP   |
 
 Every response carries `X-Authlib-Injector-API-Location: /`.
 
@@ -126,6 +128,38 @@ Body `multipart/form-data`:
 ### `DELETE /api/user/profile/{uuid}/{skin|cape}`
 
 Same authorization. Removes the texture from the profile. **204**.
+
+## Account API (Heretic-specific)
+
+Not part of Yggdrasil; meant for the Heretic Launcher and website.
+
+### `POST /api/account/register`
+
+Body: `email`, `password` (8 chars to 72 bytes), `playerName` (3-16 chars, `A-Z a-z 0-9 _`).
+**201** with the account (same shape as `GET /api/account`). Limited to `REGISTER_LIMIT_PER_IP`
+attempts per `REGISTER_LIMIT_WINDOW_SECONDS` (default 3 per hour). **403** when
+`REGISTRATION_ENABLED=false`.
+
+Log in afterwards with `/authserver/authenticate`.
+
+### `GET /api/account`
+
+Header `Authorization: Bearer <accessToken>`.
+
+```json
+{
+  "id": "…",
+  "email": "me@example.com",
+  "createdAt": 1764355200,
+  "profiles": [{ "id": "…", "name": "Steve" }]
+}
+```
+
+### `POST /api/account/password`
+
+Header `Authorization: Bearer <accessToken>`. Body: `currentPassword`, `newPassword`.
+**204**; every token of the account is revoked, so all sessions (including this one) must log in
+again. Wrong `currentPassword` attempts count toward the failed-login limit.
 
 ## Textures
 

@@ -43,6 +43,16 @@ final class YggdrasilException extends RuntimeException
         return new self(403, 'ForbiddenOperationException', $message);
     }
 
+    public static function unauthorized(): self
+    {
+        return new self(401, 'Unauthorized', 'Missing or invalid access token.');
+    }
+
+    public static function conflict(string $message): self
+    {
+        return new self(409, 'Conflict', $message);
+    }
+
     public static function illegalArgument(string $message): self
     {
         return new self(400, 'IllegalArgumentException', $message);
