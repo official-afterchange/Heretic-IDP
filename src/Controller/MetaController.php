@@ -26,6 +26,8 @@ final readonly class MetaController
                 'implementationName' => Config::IMPLEMENTATION_NAME,
                 'implementationVersion' => Config::VERSION,
                 'feature.non_email_login' => true,
+                // Player certificates for chat signing (Minecraft 1.19+)
+                'feature.enable_profile_key' => true,
             ],
             'skinDomains' => $this->config->skinDomains,
             'signaturePublickey' => $this->signatures->publicKeyPem(),

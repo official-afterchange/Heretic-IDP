@@ -29,7 +29,8 @@ Every response carries `X-Authlib-Injector-API-Location: /`.
     "serverName": "Heretic IDP",
     "implementationName": "Heretic IDP",
     "implementationVersion": "0.1.0",
-    "feature.non_email_login": true
+    "feature.non_email_login": true,
+    "feature.enable_profile_key": true
   },
   "skinDomains": ["localhost"],
   "signaturePublickey": "-----BEGIN PUBLIC KEY-----\n..."
@@ -128,6 +129,56 @@ Body `multipart/form-data`:
 ### `DELETE /api/user/profile/{uuid}/{skin|cape}`
 
 Same authorization. Removes the texture from the profile. **204**.
+
+## Minecraft services (1.19+)
+
+authlib-injector redirects `api.minecraftservices.com` to `{api}/minecraftservices`. All but
+`/publickeys` need `Authorization: Bearer <accessToken>` **bound to a profile** (403 otherwise).
+
+### `POST /minecraftservices/player/certificates`
+
+Fresh RSA-2048 chat-signing key pair for the token's profile:
+
+```json
+{
+  "keyPair": {
+    "privateKey": "-----BEGIN RSA PRIVATE KEY-----
+<PKCS#8 DER, base64>
+-----END RSA PRIVATE KEY-----
+",
+    "publicKey": "-----BEGIN RSA PUBLIC KEY-----
+<X.509 DER, base64>
+-----END RSA PUBLIC KEY-----
+"
+  },
+  "publicKeySignature": "<base64, 1.19.0>",
+  "publicKeySignatureV2": "<base64, 1.19.1+>",
+  "expiresAt": "2026-11-30T20:00:00.123Z",
+  "refreshedAfter": "2026-11-30T08:00:00.123Z"
+}
+```
+
+Valid 48 h, refreshed by the client after 36 h. `publicKeySignatureV2` is SHA1withRSA, by the
+server signing key, over `profile UUID (16 bytes) || expiresAt millis (int64 BE) || public key DER`.
+
+### `GET /minecraftservices/publickeys`
+
+```json
+{ "profilePropertyKeys": [{ "publicKey": "<DER, base64>" }], "playerCertificateKeys": [{ "publicKey": "…" }] }
+```
+
+### `GET /minecraftservices/player/attributes`
+
+Privileges (online chat and multiplayer enabled, Realms and telemetry disabled). Without this
+endpoint the client greys out multiplayer.
+
+### `GET /minecraftservices/privacy/blocklist`
+
+`{ "blockedProfiles": [] }`
+
+### `GET /minecraftservices/minecraft/profile`
+
+`{ id, name, skins: [{ id, state, url, variant }], capes: [{ id, state, url, alias }] }`
 
 ## Account API (Heretic-specific)
 
