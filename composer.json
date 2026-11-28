@@ -1,0 +1,38 @@
+{
+    "name": "official-afterchange/heretic-idp",
+    "description": "Custom Yggdrasil-compatible Identity Provider for the Heretic ecosystem.",
+    "type": "project",
+    "license": "PolyForm-Noncommercial-1.0.0",
+    "require": {
+        "php": "^8.5",
+        "ext-json": "*",
+        "ext-openssl": "*",
+        "ext-pdo": "*",
+        "ext-pdo_mysql": "*",
+        "php-di/php-di": "^7.0",
+        "slim/psr7": "^1.7",
+        "slim/slim": "^4.14",
+        "vlucas/phpdotenv": "^5.6"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Heretic\\Idp\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Heretic\\Idp\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "start": "php -S localhost:8080 -t public",
+        "keys": "php bin/generate-keys.php",
+        "test": "phpunit"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

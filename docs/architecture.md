@@ -1,0 +1,77 @@
+# Architecture & Auth Flow
+
+Heretic IDP implements the **Yggdrasil** protocol (the legacy Mojang auth/session API) in the shape
+expected by [authlib-injector](https://github.com/yushijinhun/authlib-injector). The Heretic Launcher
+(or any authlib-injector-enabled client) points to this server instead of Mojang/Microsoft.
+
+## Layout
+
+```
+public/index.php        HTTP entry point
+config/bootstrap.php    .env loading + DI container (PHP-DI)
+config/app.php          Slim app, middleware, error handler
+config/routes.php       Route table
+src/Controller/         Thin HTTP adapters (parse request -> call service -> JSON)
+src/Service/            Protocol logic (AuthService, SessionService, signing, profile JSON)
+src/Repository/         PDO access to MariaDB, one class per table
+src/Http/               JSON helpers, Yggdrasil error rendering, middleware
+src/Yggdrasil/          Protocol error type
+database/schema.sql     Database schema
+bin/                    CLI tools (keys, user creation, cleanup)
+```
+
+## Data model
+
+| Table      | Purpose                                                                 |
+|------------|-------------------------------------------------------------------------|
+| `users`    | Account: email + password hash (`password_hash`, rehashed on login)     |
+| `profiles` | Player identity (UUID, name, skin/cape hashes). A user may own several. |
+| `tokens`   | Access tokens, bound to a client token, a user and optionally a profile |
+| `joins`    | Short-lived proof that a client joined a server (`serverId`)            |
+
+All ids are "unsigned" UUIDs (32 hex chars, no dashes), all timestamps are unix seconds.
+
+## Token lifecycle
+
+```
+authenticate ──► token issued (bound to profile if the user has exactly one)
+   │
+   ├─ age < TOKEN_VALID_SECONDS        → /validate OK, usable for /join
+   ├─ age < TOKEN_REFRESHABLE_SECONDS  → /refresh issues a new token, old one is deleted
+   └─ older                            → invalid, removed by bin/cleanup.php
+```
+
+Each user keeps at most `MAX_TOKENS_PER_USER` tokens; the oldest are dropped. `/signout` revokes
+all of a user's tokens; `/invalidate` revokes one.
+
+## Server join flow
+
+```
+Client                     Heretic IDP                    Game server
+  │  (handshake: server sends serverId) ◄─────────────────────┤
+  ├─ POST /sessionserver/.../join ─►│                           │
+  │   accessToken, profile, serverId │ store join (+ client IP) │
+  │                                  │◄── GET .../hasJoined ────┤
+  │                                  │    username, serverId, ip│
+  │                                  ├── signed profile ───────►│
+```
+
+A join is valid for `JOIN_TTL_SECONDS` (30 s by default). If the game server sends `ip`, it must
+match the IP that called `/join` (behind a reverse proxy, enable `TRUST_PROXY`).
+
+## Textures & signatures
+
+Profiles carry a `textures` property: base64 JSON with skin/cape URLs. When signed, it carries a
+`SHA1withRSA` signature made with the private key at `SIGNING_KEY_PATH`. Clients verify it with
+the public key published at `GET /` (`signaturePublickey`), which authlib-injector injects into
+the game. **Rotating the key invalidates every signature cached by clients and servers.**
+
+Texture files are stored as `storage/textures/<sha256>.png` and served at `/textures/<sha256>`.
+Their host must appear in `skinDomains` or the vanilla client will refuse to load them.
+
+## Not yet implemented
+
+- Registration and account management (use `bin/create-user.php` for now)
+- Skin/cape upload (`PUT/DELETE /api/user/profile/{uuid}/{textureType}`)
+- Rate limiting on `/authenticate`
+- Microsoft account linking / migration

@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Heretic\Idp;
+
+final readonly class Config
+{
+    public const string IMPLEMENTATION_NAME = 'Heretic IDP';
+    public const string VERSION = '0.1.0';
+
+    /**
+     * @param list<string> $skinDomains
+     */
+    public function __construct(
+        public bool $debug,
+        public string $appUrl,
+        public string $serverName,
+        public string $dbHost,
+        public int $dbPort,
+        public string $dbName,
+        public string $dbUser,
+        public string $dbPass,
+        public string $signingKeyPath,
+        public string $texturesBaseUrl,
+        public string $texturesPath,
+        public array $skinDomains,
+        public int $tokenValidSeconds,
+        public int $tokenRefreshableSeconds,
+        public int $maxTokensPerUser,
+        public int $joinTtlSeconds,
+        public bool $trustProxy,
+    ) {
+    }
+
+    /**
+     * @param array<string, mixed> $env
+     */
+    public static function fromEnv(array $env, string $rootDir): self
+    {
+        $get = static fn (string $key, string $default = ''): string => (string) ($env[$key] ?? $default);
+        $bool = static fn (string $key, bool $default = false): bool
+            => filter_var($env[$key] ?? $default, FILTER_VALIDATE_BOOL);
+        $path = static fn (string $p): string
+            => preg_match('#^([A-Za-z]:[\\\\/]|/)#', $p) === 1 ? $p : $rootDir . '/' . $p;
+
+        $appUrl = rtrim($get('APP_URL', 'http://localhost:8080'), '/');
+        $texturesBaseUrl = rtrim($get('TEXTURES_BASE_URL', $appUrl), '/');
+
+        $skinDomains = array_filter(array_map('trim', explode(',', $get('SKIN_DOMAINS'))));
+        $textureHost = parse_url($texturesBaseUrl, PHP_URL_HOST);
+        if (is_string($textureHost)) {
+            $skinDomains[] = $textureHost;
+        }
+
+        return new self(
+            debug: $bool('APP_DEBUG'),
+            appUrl: $appUrl,
+            serverName: $get('SERVER_NAME', 'Heretic IDP'),
+            dbHost: $get('DB_HOST', '127.0.0.1'),
+            dbPort: (int) $get('DB_PORT', '3306'),
+            dbName: $get('DB_NAME', 'heretic_idp'),
+            dbUser: $get('DB_USER', 'heretic'),
+            dbPass: $get('DB_PASS'),
+            signingKeyPath: $path($get('SIGNING_KEY_PATH', 'storage/keys/signing.pem')),
+            texturesBaseUrl: $texturesBaseUrl,
+            texturesPath: $path($get('TEXTURES_PATH', 'storage/textures')),
+            skinDomains: array_values(array_unique($skinDomains)),
+            tokenValidSeconds: (int) $get('TOKEN_VALID_SECONDS', '432000'),
+            tokenRefreshableSeconds: (int) $get('TOKEN_REFRESHABLE_SECONDS', '2592000'),
+            maxTokensPerUser: max(1, (int) $get('MAX_TOKENS_PER_USER', '10')),
+            joinTtlSeconds: (int) $get('JOIN_TTL_SECONDS', '30'),
+            trustProxy: $bool('TRUST_PROXY'),
+        );
+    }
+}

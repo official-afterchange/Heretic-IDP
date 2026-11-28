@@ -1,0 +1,10 @@
+/vendor/
+/.env
+/.phpunit.cache/
+/.idea/
+/.vscode/
+
+/storage/keys/*
+!/storage/keys/.gitkeep
+/storage/textures/*
+!/storage/textures/.gitkeep
