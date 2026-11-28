@@ -86,6 +86,19 @@ final readonly class ProfileRepository
             ->execute([$hash, $id]);
     }
 
+    public function rename(string $id, string $name): void
+    {
+        $this->db->prepare('UPDATE profiles SET name = ? WHERE id = ?')->execute([$name, $id]);
+    }
+
+    public function countByUser(string $userId): int
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM profiles WHERE user_id = ?');
+        $stmt->execute([$userId]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
     public function create(string $userId, string $name): string
     {
         $id = Uuid::v4();

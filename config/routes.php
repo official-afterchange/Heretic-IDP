@@ -36,6 +36,8 @@ return static function (App $app): void {
     $app->post('/api/account/register', [AccountController::class, 'register']);
     $app->get('/api/account', [AccountController::class, 'me']);
     $app->post('/api/account/password', [AccountController::class, 'changePassword']);
+    $app->post('/api/account/profiles', [AccountController::class, 'createProfile']);
+    $app->put('/api/account/profiles/{uuid}/name', [AccountController::class, 'renameProfile']);
 
     // Texture hosting
     $app->get('/textures/{hash}', [TextureController::class, 'show']);

@@ -7,7 +7,6 @@ namespace Heretic\Idp\Service;
 use Heretic\Idp\Repository\ProfileRepository;
 use Heretic\Idp\Repository\TokenRepository;
 use Heretic\Idp\Repository\UserRepository;
-use Heretic\Idp\Support\PlayerName;
 use Heretic\Idp\Yggdrasil\YggdrasilException;
 use PDO;
 use PDOException;
@@ -25,6 +24,7 @@ final readonly class AccountService
         private ProfileRepository $profiles,
         private TokenRepository $tokens,
         private LoginRateLimiter $rateLimiter,
+        private ProfileService $profileService,
     ) {
     }
 
@@ -39,17 +39,12 @@ final readonly class AccountService
         if (strlen($email) > 255 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             throw YggdrasilException::illegalArgument('Invalid email address.');
         }
-        if (!PlayerName::isValid($playerName)) {
-            throw YggdrasilException::illegalArgument('Player name must be 3-16 characters: letters, digits, underscore.');
-        }
         self::assertPasswordPolicy($password);
 
         if ($this->users->findByEmail($email) !== null) {
             throw YggdrasilException::conflict('Email already registered.');
         }
-        if ($this->profiles->findByName($playerName) !== null) {
-            throw YggdrasilException::conflict('Player name already taken.');
-        }
+        $this->profileService->assertNameAvailable($playerName);
 
         $this->db->beginTransaction();
         try {

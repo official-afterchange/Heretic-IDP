@@ -36,6 +36,9 @@ final readonly class Config
         public bool $registrationEnabled,
         public int $registerLimitWindowSeconds,
         public int $registerLimitPerIp,
+        public int $maxProfilesPerUser,
+        public int $nameChangeCooldownDays,
+        public int $nameReservationDays,
     ) {
     }
 
@@ -83,6 +86,9 @@ final readonly class Config
             registrationEnabled: $bool('REGISTRATION_ENABLED', true),
             registerLimitWindowSeconds: max(1, (int) $get('REGISTER_LIMIT_WINDOW_SECONDS', '3600')),
             registerLimitPerIp: max(1, (int) $get('REGISTER_LIMIT_PER_IP', '3')),
+            maxProfilesPerUser: max(1, (int) $get('MAX_PROFILES_PER_USER', '3')),
+            nameChangeCooldownDays: max(0, (int) $get('NAME_CHANGE_COOLDOWN_DAYS', '30')),
+            nameReservationDays: max(0, (int) $get('NAME_RESERVATION_DAYS', '37')),
         );
     }
 }

@@ -143,6 +143,44 @@ expect "token revoked after password change" 403
 
 json POST /authserver/authenticate '{"username":"smoke@example.com","password":"new-smoke-password"}'
 expect "login with new password" 200
+TOKEN="$(jq -r '.accessToken' <<<"$BODY")"
+AUTH=(-H "Authorization: Bearer $TOKEN")
+
+# --- profiles
+json POST /api/account/profiles '{"name":"SmokeAlt"}' "${AUTH[@]}"
+expect "create second profile" 201
+ALT_ID="$(jq -r '.id' <<<"$BODY")"
+
+json POST /api/account/profiles '{"name":"smoke"}' "${AUTH[@]}"
+expect "create profile with taken name (case-insensitive)" 409
+
+json PUT "/api/account/profiles/$ALT_ID/name" '{"name":"SmokeRenamed"}' "${AUTH[@]}"
+expect "rename profile" 200
+check "rename returns new name" '.name == "SmokeRenamed"'
+
+json PUT "/api/account/profiles/$ALT_ID/name" '{"name":"SmokeAgain"}' "${AUTH[@]}"
+expect "rename again within cooldown" 403
+
+json POST /api/account/register '{"email":"thief@example.com","password":"thief-password","playerName":"SmokeAlt"}'
+expect "register with a recently freed name" 409
+
+json PUT "/api/account/profiles/$PROFILE_ID/name" '{"name":"SmokeRenamed"}' "${AUTH[@]}"
+expect "rename to a name owned by another profile" 409
+
+json POST /api/profiles/minecraft '["SmokeRenamed","SmokeAlt"]'
+check "lookup sees the new name only" 'length == 1 and .[0].name == "SmokeRenamed"'
+
+request GET /api/account "${AUTH[@]}"
+check "account lists both profiles" '.profiles | length == 2'
+
+json POST /authserver/authenticate '{"username":"smoke@example.com","password":"new-smoke-password"}'
+check "no auto-selected profile with two profiles" 'has("selectedProfile") | not'
+check "two available profiles" '.availableProfiles | length == 2'
+MULTI_TOKEN="$(jq -r '.accessToken' <<<"$BODY")"
+
+json POST /authserver/refresh "{\"accessToken\":\"$MULTI_TOKEN\",\"selectedProfile\":{\"id\":\"$ALT_ID\",\"name\":\"SmokeRenamed\"}}"
+expect "refresh selecting a profile" 200
+check "refresh binds the profile" ".selectedProfile.id == \"$ALT_ID\""
 
 # --- errors
 request GET /does-not-exist
