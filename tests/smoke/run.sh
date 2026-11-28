@@ -39,6 +39,19 @@ check() {
   fi
 }
 
+# mail_token RECIPIENT SUBJECT -> prints the 64-hex token of the newest matching mail in Mailpit
+mail_token() {
+  local query id=""
+  query="$(jq -rn --arg q "to:$1 subject:\"$2\"" '$q | @uri')"
+  for _ in $(seq 1 20); do
+    id="$(curl -s "$MAILPIT_URL/api/v1/search?query=$query" | jq -r '.messages[0].ID // empty')"
+    [[ -n "$id" ]] && break
+    sleep 0.5
+  done
+  [[ -z "$id" ]] && return 0
+  curl -s "$MAILPIT_URL/api/v1/message/$id" | jq -r '.Text' | grep -oE 'token=[0-9a-f]{64}' | head -1 | cut -d= -f2
+}
+
 # --- metadata
 request GET /
 expect "metadata" 200
@@ -84,6 +97,29 @@ check "account email" '.email == "smoke@example.com"'
 
 request GET /api/account
 expect "account without token" 401
+
+# --- email verification (needs Mailpit)
+if [[ -n "${MAILPIT_URL:-}" ]]; then
+  request GET /api/account -H "Authorization: Bearer $TOKEN"
+  check "email not verified yet" '.emailVerified == false'
+
+  VERIFY_TOKEN="$(mail_token smoke@example.com "Verify your email")"
+  if [[ -n "$VERIFY_TOKEN" ]]; then echo "ok   verification mail received"; else echo "FAIL verification mail not received"; FAILURES=$((FAILURES + 1)); fi
+
+  request GET "/account/verify-email?token=$VERIFY_TOKEN"
+  expect "verify link" 200
+
+  request GET "/account/verify-email?token=$VERIFY_TOKEN"
+  expect "verify link is single use" 400
+
+  request GET /api/account -H "Authorization: Bearer $TOKEN"
+  check "email verified" '.emailVerified == true'
+
+  request POST /api/account/email/resend -H "Authorization: Bearer $TOKEN"
+  expect "resend when already verified" 400
+else
+  echo "skip email verification (MAILPIT_URL not set)"
+fi
 
 # --- textures
 php -r '
@@ -181,6 +217,38 @@ MULTI_TOKEN="$(jq -r '.accessToken' <<<"$BODY")"
 json POST /authserver/refresh "{\"accessToken\":\"$MULTI_TOKEN\",\"selectedProfile\":{\"id\":\"$ALT_ID\",\"name\":\"SmokeRenamed\"}}"
 expect "refresh selecting a profile" 200
 check "refresh binds the profile" ".selectedProfile.id == \"$ALT_ID\""
+
+# --- password reset by email (needs Mailpit)
+if [[ -n "${MAILPIT_URL:-}" ]]; then
+  json POST /api/account/password/forgot '{"email":"nobody@example.com"}'
+  expect "forgot password for unknown email (no enumeration)" 204
+
+  json POST /api/account/password/forgot '{"email":"smoke@example.com"}'
+  expect "forgot password" 204
+
+  RESET_TOKEN="$(mail_token smoke@example.com "Reset your password")"
+  if [[ -n "$RESET_TOKEN" ]]; then echo "ok   reset mail received"; else echo "FAIL reset mail not received"; FAILURES=$((FAILURES + 1)); fi
+
+  request GET "/account/reset-password?token=$RESET_TOKEN"
+  expect "reset page" 200
+
+  json POST /api/account/password/reset "{\"token\":\"$RESET_TOKEN\",\"newPassword\":\"short\"}"
+  expect "reset with a too short password" 400
+
+  json POST /api/account/password/reset "{\"token\":\"$RESET_TOKEN\",\"newPassword\":\"reset-smoke-password\"}"
+  expect "reset password (token survived the failed attempt)" 204
+
+  json POST /api/account/password/reset "{\"token\":\"$RESET_TOKEN\",\"newPassword\":\"another-password\"}"
+  expect "reset token is single use" 403
+
+  json POST /authserver/validate "{\"accessToken\":\"$TOKEN\"}"
+  expect "tokens revoked after reset" 403
+
+  json POST /authserver/authenticate '{"username":"smoke@example.com","password":"reset-smoke-password"}'
+  expect "login with reset password" 200
+else
+  echo "skip password reset (MAILPIT_URL not set)"
+fi
 
 # --- errors
 request GET /does-not-exist

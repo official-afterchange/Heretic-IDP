@@ -37,6 +37,9 @@ final class AuthService
         ?string $ip = null,
     ): array {
         $user = $this->verifyCredentials($login, $password, $ip);
+        if ($this->config->requireEmailVerification && $user['email_verified_at'] === null) {
+            throw YggdrasilException::forbidden('Email address not verified. Check your inbox.');
+        }
         $clientToken ??= Uuid::v4();
 
         $profiles = $this->profiles->findByUser($user['id']);
@@ -158,7 +161,7 @@ final class AuthService
     }
 
     /**
-     * @return array{id: string, email: string, password_hash: string, created_at: int}
+     * @return array{id: string, email: string, email_verified_at: ?int, password_hash: string, created_at: int}
      */
     private function verifyCredentials(string $login, string $password, ?string $ip): array
     {

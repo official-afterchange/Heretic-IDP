@@ -8,7 +8,7 @@ use Heretic\Idp\Support\Uuid;
 use PDO;
 
 /**
- * @phpstan-type UserRow array{id: string, email: string, password_hash: string, created_at: int}
+ * @phpstan-type UserRow array{id: string, email: string, email_verified_at: ?int, password_hash: string, created_at: int}
  */
 final readonly class UserRepository
 {
@@ -59,6 +59,13 @@ final readonly class UserRepository
             ->execute([$id, $email, $passwordHash, time()]);
 
         return $id;
+    }
+
+    public function markEmailVerified(string $id): void
+    {
+        $this->db
+            ->prepare('UPDATE users SET email_verified_at = ? WHERE id = ? AND email_verified_at IS NULL')
+            ->execute([time(), $id]);
     }
 
     public function updatePasswordHash(string $id, string $passwordHash): void
