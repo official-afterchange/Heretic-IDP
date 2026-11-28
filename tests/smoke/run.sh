@@ -98,6 +98,44 @@ check "account email" '.email == "smoke@example.com"'
 request GET /api/account
 expect "account without token" 401
 
+# --- minecraftservices (1.19+ clients)
+request GET /minecraftservices/player/attributes -H "Authorization: Bearer $TOKEN"
+expect "player attributes" 200
+check "multiplayer enabled" '.privileges.multiplayerServer.enabled == true'
+
+request GET /minecraftservices/minecraft/profile -H "Authorization: Bearer $TOKEN"
+expect "services profile" 200
+check "services profile id" ".id == \"$PROFILE_ID\""
+
+request POST /minecraftservices/player/certificates
+expect "certificates without token" 401
+
+request POST /minecraftservices/player/certificates -H "Authorization: Bearer $TOKEN"
+expect "player certificates" 200
+cp "$TMP/body" "$TMP/cert.json"
+request GET /minecraftservices/publickeys
+expect "services public keys" 200
+cp "$TMP/body" "$TMP/keys.json"
+
+# Do what a game server does: check publicKeySignatureV2 with the key from /publickeys.
+if php -r '
+  [$cert, $keys, $profile] = [json_decode(file_get_contents($argv[1]), true), json_decode(file_get_contents($argv[2]), true), $argv[3]];
+  $strip = fn ($pem) => base64_decode(preg_replace("/-----[A-Z ]+-----|\s+/", "", $pem));
+  $publicDer = $strip($cert["keyPair"]["publicKey"]);
+  $expiresMs = (int) round((new DateTimeImmutable($cert["expiresAt"]))->format("U.v") * 1000);
+  $payload = hex2bin($profile) . pack("J", $expiresMs) . $publicDer;
+  $signer = "-----BEGIN PUBLIC KEY-----\n" . chunk_split($keys["playerCertificateKeys"][0]["publicKey"], 64, "\n") . "-----END PUBLIC KEY-----\n";
+  $sigOk = openssl_verify($payload, base64_decode($cert["publicKeySignatureV2"]), $signer, OPENSSL_ALGO_SHA1) === 1;
+  $private = openssl_pkey_get_private("-----BEGIN PRIVATE KEY-----\n" . chunk_split(base64_encode($strip($cert["keyPair"]["privateKey"])), 64, "\n") . "-----END PRIVATE KEY-----\n");
+  $pairOk = $private !== false && $strip(openssl_pkey_get_details($private)["key"]) === $publicDer;
+  exit($sigOk && $pairOk ? 0 : 1);
+' "$TMP/cert.json" "$TMP/keys.json" "$PROFILE_ID"; then
+  echo "ok   certificate signature V2 verifies and key pair matches"
+else
+  echo "FAIL certificate signature V2 or key pair"
+  FAILURES=$((FAILURES + 1))
+fi
+
 # --- email verification (needs Mailpit)
 if [[ -n "${MAILPIT_URL:-}" ]]; then
   request GET /api/account -H "Authorization: Bearer $TOKEN"

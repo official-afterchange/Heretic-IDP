@@ -74,6 +74,14 @@ case-insensitively (`Steve` and `steve` collide). On rename:
 The profile UUID never changes, so skins, tokens and server data follow the rename.
 With several profiles, `/authenticate` binds none; the launcher picks one via `/refresh`.
 
+## Chat signing (1.19+)
+
+`POST /minecraftservices/player/certificates` generates a new RSA-2048 key pair per call (nothing
+is stored: the client keeps it until `refreshedAfter`). The public key is signed with the same
+server key as textures, published at `/minecraftservices/publickeys`, so game servers running
+authlib-injector can verify signed chat messages. `feature.enable_profile_key` in the metadata
+tells authlib-injector to use these endpoints instead of disabling chat signing.
+
 ## Email
 
 Mails go through Symfony Mailer (`MAILER_DSN`, `null://null` discards them). A send failure is

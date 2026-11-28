@@ -6,6 +6,7 @@ use Heretic\Idp\Controller\AccountController;
 use Heretic\Idp\Controller\AccountPageController;
 use Heretic\Idp\Controller\AuthController;
 use Heretic\Idp\Controller\MetaController;
+use Heretic\Idp\Controller\MinecraftServicesController;
 use Heretic\Idp\Controller\ProfileController;
 use Heretic\Idp\Controller\ProfileTextureController;
 use Heretic\Idp\Controller\SessionController;
@@ -32,6 +33,13 @@ return static function (App $app): void {
     $app->post('/api/profiles/minecraft', [ProfileController::class, 'lookupByNames']);
     $app->put('/api/user/profile/{uuid}/{type}', [ProfileTextureController::class, 'upload']);
     $app->delete('/api/user/profile/{uuid}/{type}', [ProfileTextureController::class, 'delete']);
+
+    // api.minecraftservices.com subset (authlib-injector maps it to /minecraftservices)
+    $app->post('/minecraftservices/player/certificates', [MinecraftServicesController::class, 'certificates']);
+    $app->get('/minecraftservices/publickeys', [MinecraftServicesController::class, 'publicKeys']);
+    $app->get('/minecraftservices/player/attributes', [MinecraftServicesController::class, 'attributes']);
+    $app->get('/minecraftservices/privacy/blocklist', [MinecraftServicesController::class, 'blocklist']);
+    $app->get('/minecraftservices/minecraft/profile', [MinecraftServicesController::class, 'profile']);
 
     // Heretic account API
     $app->post('/api/account/register', [AccountController::class, 'register']);

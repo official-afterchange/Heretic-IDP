@@ -38,6 +38,14 @@ final class SignatureService
         return $details['key'];
     }
 
+    /**
+     * Public key as raw X.509 SubjectPublicKeyInfo DER (the form /publickeys publishes).
+     */
+    public function publicKeyDer(): string
+    {
+        return Pem::toDer($this->publicKeyPem());
+    }
+
     private function privateKey(): OpenSSLAsymmetricKey
     {
         if ($this->privateKey !== null) {
