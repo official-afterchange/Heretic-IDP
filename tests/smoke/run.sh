@@ -207,6 +207,16 @@ json POST /api/profiles/minecraft '["Smoke","Nobody"]'
 expect "lookup by names" 200
 check "lookup finds one" 'length == 1 and .[0].name == "Smoke"'
 
+request GET /api/users/profiles/minecraft/smoke
+expect "single lookup, case-insensitive" 200
+check "single lookup returns the real name" '.name == "Smoke"'
+
+request GET /minecraftservices/minecraft/profile/lookup/name/Smoke
+expect "services lookup by name" 200
+
+request GET /api/users/profiles/minecraft/Nobody
+expect "single lookup of an unknown name" 404
+
 # --- password change revokes tokens
 json POST /api/account/password '{"currentPassword":"smoke-password","newPassword":"new-smoke-password"}' \
   -H "Authorization: Bearer $TOKEN"
