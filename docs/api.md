@@ -116,6 +116,12 @@ Decoded `value`:
 
 Body: `["Steve", "Alex"]` (max 10). Returns `[{ "id": "…", "name": "Steve" }]` for names that exist.
 
+### `GET /api/users/profiles/minecraft/{name}`
+
+Single lookup, case-insensitive (game servers use it for `/whitelist add`, `/op`...). Returns
+`{ "id": "…", "name": "Steve" }`, **404** if nobody has that name. Also served at
+`GET /minecraftservices/minecraft/profile/lookup/name/{name}`.
+
 ### `PUT /api/user/profile/{uuid}/{skin|cape}`
 
 Header `Authorization: Bearer <accessToken>` (token of the profile's owner).

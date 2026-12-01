@@ -31,6 +31,8 @@ return static function (App $app): void {
 
     // Profile API
     $app->post('/api/profiles/minecraft', [ProfileController::class, 'lookupByNames']);
+    $app->get('/api/users/profiles/minecraft/{name}', [ProfileController::class, 'lookupByName']);
+    $app->get('/minecraftservices/minecraft/profile/lookup/name/{name}', [ProfileController::class, 'lookupByName']);
     $app->put('/api/user/profile/{uuid}/{type}', [ProfileTextureController::class, 'upload']);
     $app->delete('/api/user/profile/{uuid}/{type}', [ProfileTextureController::class, 'delete']);
 

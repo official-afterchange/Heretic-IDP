@@ -11,6 +11,7 @@ use Heretic\Idp\Support\PlayerName;
 use Heretic\Idp\Yggdrasil\YggdrasilException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Slim\Exception\HttpNotFoundException;
 
 final readonly class ProfileController
 {
@@ -44,5 +45,22 @@ final readonly class ProfileController
             $response,
             array_map($this->serializer->brief(...), $this->profiles->findByNames($names)),
         );
+    }
+
+    /**
+     * GET /api/users/profiles/minecraft/{name} (Mojang API, used by /whitelist add, /op...)
+     * and GET /minecraftservices/minecraft/profile/lookup/name/{name}.
+     * Names are matched case-insensitively; 404 when nobody has it.
+     *
+     * @param array{name: string} $args
+     */
+    public function lookupByName(ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface
+    {
+        $profile = PlayerName::isValid($args['name']) ? $this->profiles->findByName($args['name']) : null;
+        if ($profile === null) {
+            throw new HttpNotFoundException($request, sprintf("Couldn't find any profile with name %s", $args['name']));
+        }
+
+        return Json::respond($response, $this->serializer->brief($profile));
     }
 }

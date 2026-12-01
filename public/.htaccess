@@ -1,0 +1,4 @@
+# Every request that is not an existing file goes to the Slim front controller.
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [QSA,L]

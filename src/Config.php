@@ -50,9 +50,11 @@ final readonly class Config
      */
     public static function fromEnv(array $env, string $rootDir): self
     {
-        $get = static fn (string $key, string $default = ''): string => (string) ($env[$key] ?? $default);
+        // An empty value counts as unset: hosts like Pterodactyl pass every variable, even blank ones.
+        $get = static fn (string $key, string $default = ''): string
+            => ($value = (string) ($env[$key] ?? '')) === '' ? $default : $value;
         $bool = static fn (string $key, bool $default = false): bool
-            => filter_var($env[$key] ?? $default, FILTER_VALIDATE_BOOL);
+            => ($value = (string) ($env[$key] ?? '')) === '' ? $default : filter_var($value, FILTER_VALIDATE_BOOL);
         $path = static fn (string $p): string
             => preg_match('#^([A-Za-z]:[\\\\/]|/)#', $p) === 1 ? $p : $rootDir . '/' . $p;
 
