@@ -113,10 +113,10 @@ jobs:
 
       - name: Restart keeps the signing key
         run: |
-          before=$(curl -fs http://127.0.0.1:8080/ | jq -r .signaturePublickey)
+          before=$(curl -fs http://127.0.0.1:8080/api/yggdrasil/ | jq -r .signaturePublickey)
           docker compose restart app
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:8080/ > /dev/null && break; sleep 1; done
-          after=$(curl -fs http://127.0.0.1:8080/ | jq -r .signaturePublickey)
+          after=$(curl -fs http://127.0.0.1:8080/api/yggdrasil/ | jq -r .signaturePublickey)
           test "$before" = "$after"
 
       - name: Container logs

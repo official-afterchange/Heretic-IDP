@@ -105,8 +105,8 @@ await step('upload a slim skin and display it', async () => {
   await page.getByLabel('Bras fins').check();
   await page.getByRole('button', { name: 'Envoyer le skin' }).click();
   // The 3D model of the profile loads the uploaded texture (the placeholder one uses the default skin).
-  await page.waitForFunction(() => [...document.querySelectorAll('.profile .haloed:not(.placeholder) .figure')]
-    .some((figure) => figure.dataset.texture === '64x64'));
+  // A selector, not waitForFunction: the page's CSP forbids the eval it relies on.
+  await page.waitForSelector('.profile .haloed:not(.placeholder) .figure[data-texture="64x64"]', { timeout: TIMEOUT });
   if (!(await page.getByLabel('Bras fins').isChecked())) throw new Error('slim model not kept');
 });
 
