@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Heretic\Idp\Controller;
 
 use Heretic\Idp\Config;
+use Heretic\Idp\Http\Assets;
 use Heretic\Idp\Service\AccountEmailService;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -41,6 +42,7 @@ final readonly class AccountPageController
     public function dashboard(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
         $name = $this->e($this->config->siteName);
+        $asset = Assets::url(...);
         $html = <<<HTML
             <!doctype html>
             <html lang="fr">
@@ -48,10 +50,10 @@ final readonly class AccountPageController
               <meta charset="utf-8">
               <meta name="viewport" content="width=device-width, initial-scale=1">
               <title>Mon compte · {$name}</title>
-              <link rel="icon" href="/assets/default-skin.png">
-              <link rel="stylesheet" href="/assets/account.css">
-              <script src="/assets/player.js" defer></script>
-              <script src="/assets/account.js" defer></script>
+              <link rel="icon" href="{$asset('default-skin.png')}">
+              <link rel="stylesheet" href="{$asset('account.css')}">
+              <script src="{$asset('player.js')}" defer></script>
+              <script src="{$asset('account.js')}" defer></script>
             </head>
             <body data-site-name="{$name}">
               <main id="app"><noscript>JavaScript is required to manage your account.</noscript></main>
@@ -137,6 +139,7 @@ final readonly class AccountPageController
         int $status,
         ?string $nonce = null,
     ): ResponseInterface {
+        $asset = Assets::url(...);
         $html = <<<HTML
             <!doctype html>
             <html lang="fr">
@@ -144,8 +147,8 @@ final readonly class AccountPageController
               <meta charset="utf-8">
               <meta name="viewport" content="width=device-width, initial-scale=1">
               <title>{$this->e($title)} · {$this->e($this->config->siteName)}</title>
-              <link rel="icon" href="/assets/default-skin.png">
-              <link rel="stylesheet" href="/assets/account.css">
+              <link rel="icon" href="{$asset('default-skin.png')}">
+              <link rel="stylesheet" href="{$asset('account.css')}">
             </head>
             <body><main>
               <nav class="topnav" aria-label="Site">
