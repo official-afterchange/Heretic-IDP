@@ -63,6 +63,10 @@ composer keys               # writes storage/keys/signing.pem (RSA 4096)
 
 Keep this file secret and backed up. It is git-ignored.
 
+On a Pterodactyl server (Apache PHP egg), `boot.sh` at the repository root runs before Apache on
+every start: it applies the migrations, creates this key if it is missing, and purges expired
+tokens every hour.
+
 ## Create a test account
 
 ```bash
