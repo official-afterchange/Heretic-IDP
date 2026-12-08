@@ -52,10 +52,23 @@ mail_token() {
   curl -s "$MAILPIT_URL/api/v1/message/$id" | jq -r '.Text' | grep -oE 'token=[0-9a-f]{64}' | head -1 | cut -d= -f2
 }
 
-# --- metadata
-request GET /
+# --- metadata: / is the home page, it sends authlib-injector to the API root
+STATUS="$(curl -s -o "$TMP/body" -D "$TMP/headers" -w '%{http_code}' "$BASE/")"
+BODY="$(cat "$TMP/body")"
+expect "home page" 200
+if grep -qi '^x-authlib-injector-api-location: /api/yggdrasil/' "$TMP/headers" && grep -q '<title>' "$TMP/body"; then
+  echo "ok   home page is HTML and points to /api/yggdrasil/"
+else
+  echo "FAIL home page: no HTML or no API Location header"
+  FAILURES=$((FAILURES + 1))
+fi
+
+request GET /api/yggdrasil/
 expect "metadata" 200
 check "metadata has public key" '.signaturePublickey | startswith("-----BEGIN PUBLIC KEY-----")'
+
+json POST /api/yggdrasil/authserver/authenticate '{"username":"nobody","password":"wrong-password"}'
+expect "API under /api/yggdrasil" 403
 
 # --- registration
 json POST /api/account/register '{"email":"smoke@example.com","password":"smoke-password","playerName":"Smoke"}'
@@ -141,7 +154,7 @@ if [[ -n "${MAILPIT_URL:-}" ]]; then
   request GET /api/account -H "Authorization: Bearer $TOKEN"
   check "email not verified yet" '.emailVerified == false'
 
-  VERIFY_TOKEN="$(mail_token smoke@example.com "Verify your email")"
+  VERIFY_TOKEN="$(mail_token smoke@example.com "Vérifiez votre adresse email")"
   if [[ -n "$VERIFY_TOKEN" ]]; then echo "ok   verification mail received"; else echo "FAIL verification mail not received"; FAILURES=$((FAILURES + 1)); fi
 
   request GET "/account/verify-email?token=$VERIFY_TOKEN"
@@ -274,7 +287,7 @@ if [[ -n "${MAILPIT_URL:-}" ]]; then
   json POST /api/account/password/forgot '{"email":"smoke@example.com"}'
   expect "forgot password" 204
 
-  RESET_TOKEN="$(mail_token smoke@example.com "Reset your password")"
+  RESET_TOKEN="$(mail_token smoke@example.com "Réinitialisez votre mot de passe")"
   if [[ -n "$RESET_TOKEN" ]]; then echo "ok   reset mail received"; else echo "FAIL reset mail not received"; FAILURES=$((FAILURES + 1)); fi
 
   request GET "/account/reset-password?token=$RESET_TOKEN"

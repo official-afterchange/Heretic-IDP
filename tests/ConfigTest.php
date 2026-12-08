@@ -38,4 +38,18 @@ final class ConfigTest extends TestCase
         self::assertSame('/home/container/storage/textures', $config->texturesPath);
         self::assertSame('/app/storage/keys/signing.pem', $config->signingKeyPath);
     }
+
+    public function testHomePageSettings(): void
+    {
+        $defaults = Config::fromEnv(['SERVER_NAME' => 'Heretic IDP (dev)'], '/app');
+        self::assertSame('Heretic', $defaults->siteName);
+        self::assertSame('', $defaults->serverAddress);
+        self::assertSame('', $defaults->discordServerId);
+
+        $home = Config::fromEnv(['SERVER_ADDRESS' => 'play.heretic.example', 'DISCORD_SERVER_ID' => '1579837591115792386'], '/app');
+        self::assertSame('play.heretic.example', $home->serverAddress);
+        self::assertSame('1579837591115792386', $home->discordServerId);
+        // Put in a URL: digits only.
+        self::assertSame('', Config::fromEnv(['DISCORD_SERVER_ID' => '1&theme=light'], '/app')->discordServerId);
+    }
 }

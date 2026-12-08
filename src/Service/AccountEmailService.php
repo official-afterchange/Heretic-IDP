@@ -46,13 +46,13 @@ final readonly class AccountEmailService
         $this->emailTokens->deleteForUser($userId, 'verify');
         $token = $this->emailTokens->issue($userId, 'verify', self::VERIFY_TTL_SECONDS);
 
-        $this->mailer->send($user['email'], 'Verify your email address', implode("\n", [
-            'Welcome to ' . $this->config->serverName . '!',
+        $this->mailer->send($user['email'], 'Vérifiez votre adresse email', implode("\n", [
+            'Bienvenue sur ' . $this->config->siteName . ' !',
             '',
-            'Confirm your email address by opening this link (valid 24 hours):',
+            'Confirmez votre adresse email en ouvrant ce lien (valable 24 heures) :',
             $this->config->appUrl . '/account/verify-email?token=' . $token,
             '',
-            'If you did not create an account, ignore this message.',
+            'Si vous n’avez pas créé de compte, ignorez ce message.',
         ]));
     }
 
@@ -85,13 +85,13 @@ final readonly class AccountEmailService
         $this->emailTokens->deleteForUser($user['id'], 'reset');
         $token = $this->emailTokens->issue($user['id'], 'reset', self::RESET_TTL_SECONDS);
 
-        $this->mailer->send($user['email'], 'Reset your password', implode("\n", [
-            'Someone asked to reset the password of your ' . $this->config->serverName . ' account.',
+        $this->mailer->send($user['email'], 'Réinitialisez votre mot de passe', implode("\n", [
+            'Une réinitialisation du mot de passe de votre compte ' . $this->config->siteName . ' a été demandée.',
             '',
-            'Choose a new password here (valid 1 hour):',
+            'Choisissez un nouveau mot de passe ici (valable 1 heure) :',
             $this->config->appUrl . '/account/reset-password?token=' . $token,
             '',
-            'If it was not you, ignore this message: your password stays unchanged.',
+            'Si ce n’est pas vous, ignorez ce message : votre mot de passe reste inchangé.',
         ]));
     }
 

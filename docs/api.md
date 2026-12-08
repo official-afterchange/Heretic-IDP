@@ -15,13 +15,16 @@ All bodies are JSON. UUIDs are unsigned (32 hex chars). Errors use the Yggdrasil
 | 409    | `Conflict`                    | Email or player name already taken    |
 | 429    | `TooManyRequests`             | Rate limit hit (registration, mails)  |
 
-Every response carries `X-Authlib-Injector-API-Location: /`.
+`/` is the players' home page (HTML). The Yggdrasil API root is **`/api/yggdrasil/`**: every response
+carries `X-Authlib-Injector-API-Location: /api/yggdrasil/`, so authlib-injector given the bare domain
+follows it there. The Yggdrasil routes below also answer at the root (`/authserver/…`,
+`/sessionserver/…`, …) for clients set up before the home page; only the metadata moved.
 
 ---
 
 ## Metadata
 
-### `GET /`
+### `GET /api/yggdrasil/`
 
 ```json
 {
@@ -222,7 +225,8 @@ again. Wrong `currentPassword` attempts count toward the failed-login limit.
 
 Browser page on top of the APIs below: log in, register, forgot password, email verification
 status, profiles (skin / cape upload, rename, add), password change. Assets are
-`/assets/account.{js,css}`; the page sends `script-src 'self'` with no inline script.
+`/assets/account.{js,css}`; the page sends `script-src 'self'` with no inline script. The page is in
+French and shows `SITE_NAME`; its "Accueil" link goes to the home page `/`.
 
 ### Email verification
 

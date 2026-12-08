@@ -8,6 +8,8 @@ final readonly class Config
 {
     public const string IMPLEMENTATION_NAME = 'Heretic IDP';
     public const string VERSION = '0.1.0';
+    /** Root of the Yggdrasil API (authlib-injector): / is the players' home page. */
+    public const string YGGDRASIL_ROOT = '/api/yggdrasil';
 
     /**
      * @param list<string> $skinDomains
@@ -42,6 +44,9 @@ final readonly class Config
         public string $mailerDsn,
         public string $mailFrom,
         public bool $requireEmailVerification,
+        public string $siteName,
+        public string $serverAddress,
+        public string $discordServerId,
     ) {
     }
 
@@ -98,6 +103,11 @@ final readonly class Config
             mailerDsn: $get('MAILER_DSN', 'null://null'),
             mailFrom: $get('MAIL_FROM', 'Heretic IDP <no-reply@localhost>'),
             requireEmailVerification: $bool('REQUIRE_EMAIL_VERIFICATION'),
+            // What players see on the website and in emails; SERVER_NAME is the launcher's metadata.
+            siteName: $get('SITE_NAME', 'Heretic'),
+            serverAddress: $get('SERVER_ADDRESS'),
+            // Discord server shown on the home page (its widget must be enabled in the server settings).
+            discordServerId: preg_match('/^\d{1,20}$/', $get('DISCORD_SERVER_ID')) === 1 ? $get('DISCORD_SERVER_ID') : '',
         );
     }
 }
