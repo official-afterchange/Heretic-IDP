@@ -57,6 +57,10 @@ request GET /
 expect "metadata" 200
 check "metadata has public key" '.signaturePublickey | startswith("-----BEGIN PUBLIC KEY-----")'
 
+request GET /.well-known/jwks.json
+expect "website key set" 200
+check "website key is RSA for RS256" '.keys[0].kty == "RSA" and .keys[0].alg == "RS256" and (.keys[0].n | length) > 300'
+
 # --- registration
 json POST /api/account/register '{"email":"smoke@example.com","password":"smoke-password","playerName":"Smoke"}'
 expect "register" 201
@@ -141,7 +145,7 @@ if [[ -n "${MAILPIT_URL:-}" ]]; then
   request GET /api/account -H "Authorization: Bearer $TOKEN"
   check "email not verified yet" '.emailVerified == false'
 
-  VERIFY_TOKEN="$(mail_token smoke@example.com "Verify your email")"
+  VERIFY_TOKEN="$(mail_token smoke@example.com "Vérifiez votre adresse email")"
   if [[ -n "$VERIFY_TOKEN" ]]; then echo "ok   verification mail received"; else echo "FAIL verification mail not received"; FAILURES=$((FAILURES + 1)); fi
 
   request GET "/account/verify-email?token=$VERIFY_TOKEN"
@@ -274,7 +278,7 @@ if [[ -n "${MAILPIT_URL:-}" ]]; then
   json POST /api/account/password/forgot '{"email":"smoke@example.com"}'
   expect "forgot password" 204
 
-  RESET_TOKEN="$(mail_token smoke@example.com "Reset your password")"
+  RESET_TOKEN="$(mail_token smoke@example.com "Réinitialisez votre mot de passe")"
   if [[ -n "$RESET_TOKEN" ]]; then echo "ok   reset mail received"; else echo "FAIL reset mail not received"; FAILURES=$((FAILURES + 1)); fi
 
   request GET "/account/reset-password?token=$RESET_TOKEN"

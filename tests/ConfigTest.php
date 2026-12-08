@@ -38,4 +38,17 @@ final class ConfigTest extends TestCase
         self::assertSame('/home/container/storage/textures', $config->texturesPath);
         self::assertSame('/app/storage/keys/signing.pem', $config->signingKeyPath);
     }
+
+    public function testSiteNameAndWebsiteUrl(): void
+    {
+        $defaults = Config::fromEnv(['SERVER_NAME' => 'Heretic IDP (dev)'], '/app');
+        self::assertSame('Heretic', $defaults->siteName);
+        self::assertSame('', $defaults->websiteUrl);
+
+        $set = Config::fromEnv(['SITE_NAME' => 'Heretic', 'WEBSITE_URL' => 'https://heretic.example/'], '/app');
+        self::assertSame('https://heretic.example', $set->websiteUrl);
+
+        // Linked from the pages: anything but http(s) is dropped.
+        self::assertSame('', Config::fromEnv(['WEBSITE_URL' => 'javascript:alert(1)'], '/app')->websiteUrl);
+    }
 }

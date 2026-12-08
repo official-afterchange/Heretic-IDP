@@ -37,6 +37,11 @@ Every response carries `X-Authlib-Injector-API-Location: /`.
 }
 ```
 
+### `GET /.well-known/jwks.json`
+
+The same signing key as a JSON Web Key Set (`kty` RSA, `alg` RS256, `kid`), with
+`Access-Control-Allow-Origin: *`: the website checks its player tokens with it.
+
 ## Auth server
 
 ### `POST /authserver/authenticate`
@@ -222,7 +227,17 @@ again. Wrong `currentPassword` attempts count toward the failed-login limit.
 
 Browser page on top of the APIs below: log in, register, forgot password, email verification
 status, profiles (skin / cape upload, rename, add), password change. Assets are
-`/assets/account.{js,css}`; the page sends `script-src 'self'` with no inline script.
+`/assets/account.{js,css}`; the page sends `script-src 'self'` with no inline script. The page is in
+French and shows `SITE_NAME`; with `WEBSITE_URL` set, its "Accueil" link goes to the website with
+`#jeton=<website token>` (or `#deconnexion` after logging out).
+
+### `POST /api/account/website-token`
+
+Header `Authorization: Bearer <accessToken>`. **200** `{ "token": "<JWT>" }`: an RS256 JWT for the
+website, checked with `/.well-known/jwks.json`. Claims: `iss` (`APP_URL`), `aud` (`WEBSITE_URL`),
+`sub` (profile UUID), `name`, `skin` (texture URL or `null`), `slim`, `iat`, `exp` (30 days). It
+carries public data only and grants no access. The profile is the account's first one with a skin,
+else its first one; **204** without any profile, **403** when `WEBSITE_URL` is empty.
 
 ### Email verification
 

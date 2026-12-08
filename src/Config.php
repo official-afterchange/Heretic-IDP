@@ -42,6 +42,8 @@ final readonly class Config
         public string $mailerDsn,
         public string $mailFrom,
         public bool $requireEmailVerification,
+        public string $siteName,
+        public string $websiteUrl,
     ) {
     }
 
@@ -59,6 +61,11 @@ final readonly class Config
             => preg_match('#^([A-Za-z]:[\\\\/]|/)#', $p) === 1 ? $p : $rootDir . '/' . $p;
 
         $appUrl = rtrim($get('APP_URL', 'http://localhost:8080'), '/');
+        // Linked from the pages: only an http(s) URL, never javascript: or the like.
+        $websiteUrl = rtrim($get('WEBSITE_URL'), '/');
+        if (preg_match('#^https?://#i', $websiteUrl) !== 1) {
+            $websiteUrl = '';
+        }
         $texturesBaseUrl = rtrim($get('TEXTURES_BASE_URL', $appUrl), '/');
 
         $skinDomains = array_filter(array_map('trim', explode(',', $get('SKIN_DOMAINS'))));
@@ -98,6 +105,9 @@ final readonly class Config
             mailerDsn: $get('MAILER_DSN', 'null://null'),
             mailFrom: $get('MAIL_FROM', 'Heretic IDP <no-reply@localhost>'),
             requireEmailVerification: $bool('REQUIRE_EMAIL_VERIFICATION'),
+            // What players see on the website and in emails; SERVER_NAME is the launcher's metadata.
+            siteName: $get('SITE_NAME', 'Heretic'),
+            websiteUrl: $websiteUrl,
         );
     }
 }

@@ -71,53 +71,60 @@ const password = 'browser-password';
 
 await step('account page loads', async () => {
   await page.goto(`${BASE}/account`);
-  await page.getByRole('tab', { name: 'Log in' }).waitFor();
+  await page.getByRole('heading', { name: 'Connexion' }).waitFor();
+});
+
+await step('forgot password link opens its own view and comes back', async () => {
+  await page.getByRole('link', { name: 'Mot de passe oublié ?' }).click();
+  await page.getByRole('heading', { name: 'Mot de passe oublié' }).waitFor();
+  await page.getByRole('link', { name: 'Retour à la connexion' }).click();
+  await page.getByRole('heading', { name: 'Connexion' }).waitFor();
 });
 
 await step('register', async () => {
-  await page.getByRole('tab', { name: 'Create account' }).click();
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Player name').fill('Browser');
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Create account' }).last().click();
-  await page.getByText('Account created').waitFor();
+  await page.getByRole('link', { name: 'Créer un compte' }).click();
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByLabel('Pseudo Minecraft').fill('Browser');
+  await page.getByLabel('Mot de passe').fill(password);
+  await page.getByRole('button', { name: 'Créer mon compte' }).click();
+  await page.getByText('Compte créé').waitFor();
 });
 
 await step('log in', async () => {
-  await page.getByRole('tab', { name: 'Log in' }).click();
-  await page.getByLabel('Email or player name').fill(email);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Log in' }).last().click();
-  await page.getByRole('heading', { name: 'Profiles' }).waitFor();
+  await page.getByRole('link', { name: 'Se connecter' }).click();
+  await page.getByLabel('Email ou pseudo').fill(email);
+  await page.getByLabel('Mot de passe').fill(password);
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await page.getByRole('heading', { name: 'Mes profils' }).waitFor();
   await page.getByRole('heading', { name: 'Browser', exact: true }).waitFor();
-  await page.getByText('not verified').waitFor();
+  await page.getByText('non vérifiée').waitFor();
 });
 
 await step('upload a slim skin and display it', async () => {
   await page.locator('input[name="file"]').first().setInputFiles(skinPath);
-  await page.getByLabel('Slim arms').check();
-  await page.getByRole('button', { name: 'Upload skin' }).click();
-  const img = page.locator('img.skin');
-  await img.waitFor();
-  await page.waitForFunction(() => document.querySelector('img.skin')?.naturalWidth === 64);
-  if (!(await page.getByLabel('Slim arms').isChecked())) throw new Error('slim model not kept');
+  await page.getByLabel('Bras fins').check();
+  await page.getByRole('button', { name: 'Envoyer le skin' }).click();
+  // The 3D model of the profile loads the uploaded texture (the placeholder one uses the default skin).
+  await page.waitForFunction(() => [...document.querySelectorAll('.profile .haloed:not(.placeholder) .figure')]
+    .some((figure) => figure.dataset.texture === '64x64'));
+  if (!(await page.getByLabel('Bras fins').isChecked())) throw new Error('slim model not kept');
 });
 
 await step('rename the profile', async () => {
-  await page.getByPlaceholder('New player name').fill('BrowserRenamed');
-  await page.getByRole('button', { name: 'Rename' }).click();
+  await page.getByPlaceholder('Nouveau pseudo').fill('BrowserRenamed');
+  await page.getByRole('button', { name: 'Renommer' }).click();
   await page.getByRole('heading', { name: 'BrowserRenamed', exact: true }).waitFor();
 });
 
 await step('rename again is refused (cooldown) with a visible message', async () => {
-  await page.getByPlaceholder('New player name').fill('BrowserOther');
-  await page.getByRole('button', { name: 'Rename' }).click();
-  await page.getByText('Name can be changed again after').waitFor();
+  await page.getByPlaceholder('Nouveau pseudo').fill('BrowserOther');
+  await page.getByRole('button', { name: 'Renommer' }).click();
+  await page.getByText('Vous pourrez changer de pseudo à nouveau').waitFor();
 });
 
 await step('add a second profile', async () => {
-  await page.getByPlaceholder('Player name', { exact: true }).fill('BrowserAlt');
-  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByPlaceholder('Pseudo', { exact: true }).fill('BrowserAlt');
+  await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
   await page.getByRole('heading', { name: 'BrowserAlt', exact: true }).waitFor();
 });
 
@@ -127,8 +134,8 @@ await step('session survives a reload', async () => {
 });
 
 await step('log out', async () => {
-  await page.getByRole('button', { name: 'Log out' }).click();
-  await page.getByRole('tab', { name: 'Log in' }).waitFor();
+  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await page.getByRole('heading', { name: 'Connexion' }).waitFor();
 });
 
 await browser.close();

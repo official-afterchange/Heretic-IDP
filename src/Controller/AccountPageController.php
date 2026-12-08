@@ -27,10 +27,10 @@ final readonly class AccountPageController
 
         return $this->page(
             $response,
-            $ok ? 'Email verified' : 'Link invalid or expired',
+            $ok ? 'Adresse vérifiée' : 'Lien invalide ou expiré',
             $ok
-                ? '<p>Your email address is verified. You can close this page.</p>'
-                : '<p>This verification link is invalid or has expired. Request a new one from the launcher.</p>',
+                ? '<p class="hint">Votre adresse email est vérifiée. Vous pouvez fermer cette page.</p>'
+                : '<p class="hint">Ce lien est invalide ou a expiré. Demandez-en un nouveau depuis votre compte ou le launcher.</p>',
             $ok ? 200 : 400,
         );
     }
@@ -40,18 +40,19 @@ final readonly class AccountPageController
      */
     public function dashboard(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
-        $name = $this->e($this->config->serverName);
+        $name = $this->e($this->config->siteName);
+        $website = $this->e($this->config->websiteUrl);
         $html = <<<HTML
             <!doctype html>
-            <html lang="en">
+            <html lang="fr">
             <head>
               <meta charset="utf-8">
               <meta name="viewport" content="width=device-width, initial-scale=1">
-              <title>Account · {$name}</title>
+              <title>Mon compte · {$name}</title>
               <link rel="stylesheet" href="/assets/account.css">
               <script src="/assets/account.js" defer></script>
             </head>
-            <body data-server-name="{$name}">
+            <body data-site-name="{$name}" data-website-url="{$website}">
               <main id="app"><noscript>JavaScript is required to manage your account.</noscript></main>
             </body>
             </html>
@@ -84,12 +85,13 @@ final readonly class AccountPageController
         $nonce = base64_encode(random_bytes(16));
 
         $body = <<<HTML
+            <p class="hint">Choisissez un nouveau mot de passe. Vous serez déconnecté partout.</p>
             <form id="reset">
               <input type="hidden" name="token" value="{$this->e(is_string($token) ? $token : '')}">
-              <label>New password<input type="password" name="newPassword" minlength="8" required autocomplete="new-password"></label>
-              <label>Confirm<input type="password" name="confirm" minlength="8" required autocomplete="new-password"></label>
-              <button type="submit">Change password</button>
-              <p id="msg" role="status"></p>
+              <label>Nouveau mot de passe<input type="password" name="newPassword" minlength="8" required autocomplete="new-password"></label>
+              <label>Confirmer le mot de passe<input type="password" name="confirm" minlength="8" required autocomplete="new-password"></label>
+              <button type="submit">Changer le mot de passe</button>
+              <p id="msg" class="msg error" role="status"></p>
             </form>
             <script nonce="{$nonce}">
               const form = document.getElementById('reset');
@@ -98,7 +100,7 @@ final readonly class AccountPageController
                 e.preventDefault();
                 const data = new FormData(form);
                 if (data.get('newPassword') !== data.get('confirm')) {
-                  msg.textContent = 'Passwords do not match.';
+                  msg.textContent = 'Les deux mots de passe ne correspondent pas.';
                   return;
                 }
                 const res = await fetch('/api/account/password/reset', {
@@ -108,17 +110,23 @@ final readonly class AccountPageController
                 });
                 if (res.status === 204) {
                   form.replaceChildren(Object.assign(document.createElement('p'), {
-                    textContent: 'Password changed. You can log in from the launcher.',
+                    className: 'msg ok',
+                    textContent: 'Mot de passe changé. Connectez-vous avec dans le launcher ou sur votre compte.',
                   }));
                 } else {
                   const err = await res.json().catch(() => ({}));
-                  msg.textContent = err.errorMessage || 'Something went wrong.';
+                  const min = /^Password must be at least (\d+) characters\.$/.exec(err.errorMessage || '');
+                  msg.textContent = min
+                    ? `Le mot de passe doit faire au moins \${min[1]} caractères.`
+                    : err.errorMessage === 'Invalid or expired reset link.'
+                      ? 'Ce lien est invalide ou a expiré. Demandez-en un nouveau depuis « Mot de passe oublié ? ».'
+                      : 'Le mot de passe n’a pas été changé. Demandez un nouveau lien et réessayez.';
                 }
               });
             </script>
             HTML;
 
-        return $this->page($response, 'Reset your password', $body, 200, $nonce);
+        return $this->page($response, 'Nouveau mot de passe', $body, 200, $nonce);
     }
 
     private function page(
@@ -128,24 +136,29 @@ final readonly class AccountPageController
         int $status,
         ?string $nonce = null,
     ): ResponseInterface {
+        $home = $this->config->websiteUrl === ''
+            ? ''
+            : '<a href="' . $this->e($this->config->websiteUrl) . '">Accueil</a>';
         $html = <<<HTML
             <!doctype html>
-            <html lang="en">
+            <html lang="fr">
             <head>
               <meta charset="utf-8">
               <meta name="viewport" content="width=device-width, initial-scale=1">
-              <title>{$this->e($title)} · {$this->e($this->config->serverName)}</title>
-              <style>
-                body { font-family: system-ui, sans-serif; background: #111; color: #eee; margin: 0;
-                       min-height: 100vh; display: grid; place-items: center; padding: 16px; box-sizing: border-box; }
-                main { max-width: 360px; width: 100%; }
-                label { display: block; margin: 12px 0; }
-                input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px;
-                        border-radius: 6px; border: 1px solid #444; background: #1c1c1c; color: inherit; }
-                button { padding: 10px 16px; border: 0; border-radius: 6px; background: #b3261e; color: #fff; cursor: pointer; }
-              </style>
+              <title>{$this->e($title)} · {$this->e($this->config->siteName)}</title>
+              <link rel="stylesheet" href="/assets/account.css">
             </head>
-            <body><main><h1>{$this->e($title)}</h1>{$body}</main></body>
+            <body><main>
+              <nav class="topnav" aria-label="Site">
+                <div class="navcol"><span class="mark">{$this->e($this->config->siteName)}</span></div>
+                <div class="navcol">{$home}</div>
+                <div class="navcol"><a href="/account">Mon compte</a></div>
+              </nav>
+              <div class="auth">
+                <p class="brand">{$this->e($this->config->siteName)}</p>
+                <section class="card"><h1>{$this->e($title)}</h1>{$body}</section>
+              </div>
+            </main></body>
             </html>
             HTML;
 
@@ -161,7 +174,7 @@ final readonly class AccountPageController
             ->withHeader('X-Frame-Options', 'DENY')
             ->withHeader(
                 'Content-Security-Policy',
-                "default-src 'none'; style-src 'unsafe-inline'; script-src {$scriptSrc}; connect-src 'self'; form-action 'none'; frame-ancestors 'none'",
+                "default-src 'none'; style-src 'self'; script-src {$scriptSrc}; connect-src 'self'; form-action 'none'; frame-ancestors 'none'",
             );
     }
 

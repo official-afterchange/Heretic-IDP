@@ -16,6 +16,7 @@ use Slim\App;
 return static function (App $app): void {
     // API metadata (authlib-injector discovery)
     $app->get('/', [MetaController::class, 'index']);
+    $app->get('/.well-known/jwks.json', [MetaController::class, 'jwks']);
 
     // Auth server
     $app->post('/authserver/authenticate', [AuthController::class, 'authenticate']);
@@ -53,6 +54,7 @@ return static function (App $app): void {
     $app->post('/api/account/password/reset', [AccountController::class, 'resetPassword']);
     $app->post('/api/account/profiles', [AccountController::class, 'createProfile']);
     $app->put('/api/account/profiles/{uuid}/name', [AccountController::class, 'renameProfile']);
+    $app->post('/api/account/website-token', [AccountController::class, 'websiteToken']);
 
     // Web account manager
     $app->get('/account', [AccountPageController::class, 'dashboard']);
