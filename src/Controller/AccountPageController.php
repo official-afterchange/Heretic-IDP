@@ -10,7 +10,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Minimal HTML pages behind the links sent by email, until a website exists.
+ * The account manager page, and the pages behind the links sent by email.
  */
 final readonly class AccountPageController
 {
@@ -41,7 +41,6 @@ final readonly class AccountPageController
     public function dashboard(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
         $name = $this->e($this->config->siteName);
-        $website = $this->e($this->config->websiteUrl);
         $html = <<<HTML
             <!doctype html>
             <html lang="fr">
@@ -49,10 +48,12 @@ final readonly class AccountPageController
               <meta charset="utf-8">
               <meta name="viewport" content="width=device-width, initial-scale=1">
               <title>Mon compte · {$name}</title>
+              <link rel="icon" href="/assets/default-skin.png">
               <link rel="stylesheet" href="/assets/account.css">
+              <script src="/assets/player.js" defer></script>
               <script src="/assets/account.js" defer></script>
             </head>
-            <body data-site-name="{$name}" data-website-url="{$website}">
+            <body data-site-name="{$name}">
               <main id="app"><noscript>JavaScript is required to manage your account.</noscript></main>
             </body>
             </html>
@@ -136,9 +137,6 @@ final readonly class AccountPageController
         int $status,
         ?string $nonce = null,
     ): ResponseInterface {
-        $home = $this->config->websiteUrl === ''
-            ? ''
-            : '<a href="' . $this->e($this->config->websiteUrl) . '">Accueil</a>';
         $html = <<<HTML
             <!doctype html>
             <html lang="fr">
@@ -146,12 +144,13 @@ final readonly class AccountPageController
               <meta charset="utf-8">
               <meta name="viewport" content="width=device-width, initial-scale=1">
               <title>{$this->e($title)} · {$this->e($this->config->siteName)}</title>
+              <link rel="icon" href="/assets/default-skin.png">
               <link rel="stylesheet" href="/assets/account.css">
             </head>
             <body><main>
               <nav class="topnav" aria-label="Site">
                 <div class="navcol"><span class="mark">{$this->e($this->config->siteName)}</span></div>
-                <div class="navcol">{$home}</div>
+                <div class="navcol"><a href="/">Accueil</a></div>
                 <div class="navcol"><a href="/account">Mon compte</a></div>
               </nav>
               <div class="auth">

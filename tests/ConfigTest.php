@@ -39,16 +39,17 @@ final class ConfigTest extends TestCase
         self::assertSame('/app/storage/keys/signing.pem', $config->signingKeyPath);
     }
 
-    public function testSiteNameAndWebsiteUrl(): void
+    public function testHomePageSettings(): void
     {
         $defaults = Config::fromEnv(['SERVER_NAME' => 'Heretic IDP (dev)'], '/app');
         self::assertSame('Heretic', $defaults->siteName);
-        self::assertSame('', $defaults->websiteUrl);
+        self::assertSame('', $defaults->serverAddress);
+        self::assertSame('', $defaults->discordServerId);
 
-        $set = Config::fromEnv(['SITE_NAME' => 'Heretic', 'WEBSITE_URL' => 'https://heretic.example/'], '/app');
-        self::assertSame('https://heretic.example', $set->websiteUrl);
-
-        // Linked from the pages: anything but http(s) is dropped.
-        self::assertSame('', Config::fromEnv(['WEBSITE_URL' => 'javascript:alert(1)'], '/app')->websiteUrl);
+        $home = Config::fromEnv(['SERVER_ADDRESS' => 'play.heretic.example', 'DISCORD_SERVER_ID' => '1579837591115792386'], '/app');
+        self::assertSame('play.heretic.example', $home->serverAddress);
+        self::assertSame('1579837591115792386', $home->discordServerId);
+        // Put in a URL: digits only.
+        self::assertSame('', Config::fromEnv(['DISCORD_SERVER_ID' => '1&theme=light'], '/app')->discordServerId);
     }
 }

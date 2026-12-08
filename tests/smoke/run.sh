@@ -52,14 +52,23 @@ mail_token() {
   curl -s "$MAILPIT_URL/api/v1/message/$id" | jq -r '.Text' | grep -oE 'token=[0-9a-f]{64}' | head -1 | cut -d= -f2
 }
 
-# --- metadata
-request GET /
+# --- metadata: / is the home page, it sends authlib-injector to the API root
+STATUS="$(curl -s -o "$TMP/body" -D "$TMP/headers" -w '%{http_code}' "$BASE/")"
+BODY="$(cat "$TMP/body")"
+expect "home page" 200
+if grep -qi '^x-authlib-injector-api-location: /api/yggdrasil/' "$TMP/headers" && grep -q '<title>' "$TMP/body"; then
+  echo "ok   home page is HTML and points to /api/yggdrasil/"
+else
+  echo "FAIL home page: no HTML or no API Location header"
+  FAILURES=$((FAILURES + 1))
+fi
+
+request GET /api/yggdrasil/
 expect "metadata" 200
 check "metadata has public key" '.signaturePublickey | startswith("-----BEGIN PUBLIC KEY-----")'
 
-request GET /.well-known/jwks.json
-expect "website key set" 200
-check "website key is RSA for RS256" '.keys[0].kty == "RSA" and .keys[0].alg == "RS256" and (.keys[0].n | length) > 300'
+json POST /api/yggdrasil/authserver/authenticate '{"username":"nobody","password":"wrong-password"}'
+expect "API under /api/yggdrasil" 403
 
 # --- registration
 json POST /api/account/register '{"email":"smoke@example.com","password":"smoke-password","playerName":"Smoke"}'

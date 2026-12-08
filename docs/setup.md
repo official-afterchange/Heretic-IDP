@@ -8,7 +8,7 @@ No PHP or MariaDB needed, only Docker:
 docker compose up --build        # http://localhost:8080
 ```
 
-Account management in the browser: http://localhost:8080/account
+Home page: http://localhost:8080 — account management in the browser: http://localhost:8080/account
 Outgoing mails (verification, password reset) are caught by Mailpit: http://localhost:8025
 
 On start the container applies the schema (`bin/migrate.php`) and creates the signing key if
@@ -97,8 +97,11 @@ curl -X POST http://localhost:8080/authserver/authenticate \
 Start Minecraft with authlib-injector pointing at the server:
 
 ```
--javaagent:authlib-injector.jar=http://localhost:8080
+-javaagent:authlib-injector.jar=http://localhost:8080/api/yggdrasil/
 ```
+
+The bare domain (`http://localhost:8080`) works too: the home page sends authlib-injector to
+`/api/yggdrasil/` with its API Location header.
 
 Game servers need the same agent so that `/hasJoined` goes to Heretic IDP.
 

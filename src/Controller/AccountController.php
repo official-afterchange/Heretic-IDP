@@ -8,13 +8,11 @@ use Heretic\Idp\Config;
 use Heretic\Idp\Http\BearerToken;
 use Heretic\Idp\Http\ClientIp;
 use Heretic\Idp\Http\Json;
-use Heretic\Idp\Repository\ProfileRepository;
 use Heretic\Idp\Service\AccountEmailService;
 use Heretic\Idp\Service\AccountService;
 use Heretic\Idp\Service\AuthService;
 use Heretic\Idp\Service\ProfileService;
 use Heretic\Idp\Service\RateLimiter;
-use Heretic\Idp\Service\WebsiteTokenService;
 use Heretic\Idp\Support\Uuid;
 use Heretic\Idp\Yggdrasil\YggdrasilException;
 use Psr\Http\Message\ResponseInterface;
@@ -33,8 +31,6 @@ final readonly class AccountController
         private RateLimiter $rateLimiter,
         private ProfileService $profiles,
         private AccountEmailService $emails,
-        private WebsiteTokenService $websiteTokens,
-        private ProfileRepository $profileRows,
     ) {
     }
 
@@ -109,24 +105,6 @@ final readonly class AccountController
         $token = $this->auth->requireBearer(BearerToken::from($request));
 
         return Json::respond($response, $this->accounts->describe($token['user_id']));
-    }
-
-    /**
-     * POST /api/account/website-token: the signed player card the account page hands to the website.
-     * 204 when the account has no profile to show.
-     */
-    public function websiteToken(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
-    {
-        $token = $this->auth->requireBearer(BearerToken::from($request));
-        if ($this->config->websiteUrl === '') {
-            throw YggdrasilException::forbidden('No website is configured.');
-        }
-
-        $profile = WebsiteTokenService::pick($this->profileRows->findByUser($token['user_id']));
-
-        return $profile === null
-            ? Json::noContent($response)
-            : Json::respond($response, ['token' => $this->websiteTokens->issue($profile)]);
     }
 
     public function createProfile(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface

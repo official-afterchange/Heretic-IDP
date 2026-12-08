@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Heretic\Idp\Controller\AccountController;
 use Heretic\Idp\Controller\AccountPageController;
 use Heretic\Idp\Controller\AuthController;
+use Heretic\Idp\Controller\HomePageController;
 use Heretic\Idp\Controller\MetaController;
 use Heretic\Idp\Controller\MinecraftServicesController;
 use Heretic\Idp\Controller\ProfileController;
@@ -12,37 +13,51 @@ use Heretic\Idp\Controller\ProfileTextureController;
 use Heretic\Idp\Controller\SessionController;
 use Heretic\Idp\Controller\TextureController;
 use Slim\App;
+use Heretic\Idp\Config;
+use Slim\Interfaces\RouteCollectorProxyInterface;
 
 return static function (App $app): void {
-    // API metadata (authlib-injector discovery)
-    $app->get('/', [MetaController::class, 'index']);
-    $app->get('/.well-known/jwks.json', [MetaController::class, 'jwks']);
+    // Home page for players. Launchers and game servers that are given the bare domain land here too and
+    // follow the API Location header to Config::YGGDRASIL_ROOT.
+    $app->get('/', [HomePageController::class, 'show']);
 
-    // Auth server
-    $app->post('/authserver/authenticate', [AuthController::class, 'authenticate']);
-    $app->post('/authserver/refresh', [AuthController::class, 'refresh']);
-    $app->post('/authserver/validate', [AuthController::class, 'validate']);
-    $app->post('/authserver/invalidate', [AuthController::class, 'invalidate']);
-    $app->post('/authserver/signout', [AuthController::class, 'signout']);
+    // The Yggdrasil API, under Config::YGGDRASIL_ROOT. Also kept at the root (but its metadata) for clients set up
+    // with the bare domain before the home page existed.
+    $yggdrasil = static function (RouteCollectorProxyInterface $r): void {
+        // Auth server
+        $r->post('/authserver/authenticate', [AuthController::class, 'authenticate']);
+        $r->post('/authserver/refresh', [AuthController::class, 'refresh']);
+        $r->post('/authserver/validate', [AuthController::class, 'validate']);
+        $r->post('/authserver/invalidate', [AuthController::class, 'invalidate']);
+        $r->post('/authserver/signout', [AuthController::class, 'signout']);
 
-    // Session server
-    $app->post('/sessionserver/session/minecraft/join', [SessionController::class, 'join']);
-    $app->get('/sessionserver/session/minecraft/hasJoined', [SessionController::class, 'hasJoined']);
-    $app->get('/sessionserver/session/minecraft/profile/{uuid}', [SessionController::class, 'profile']);
+        // Session server
+        $r->post('/sessionserver/session/minecraft/join', [SessionController::class, 'join']);
+        $r->get('/sessionserver/session/minecraft/hasJoined', [SessionController::class, 'hasJoined']);
+        $r->get('/sessionserver/session/minecraft/profile/{uuid}', [SessionController::class, 'profile']);
 
-    // Profile API
-    $app->post('/api/profiles/minecraft', [ProfileController::class, 'lookupByNames']);
-    $app->get('/api/users/profiles/minecraft/{name}', [ProfileController::class, 'lookupByName']);
-    $app->get('/minecraftservices/minecraft/profile/lookup/name/{name}', [ProfileController::class, 'lookupByName']);
-    $app->put('/api/user/profile/{uuid}/{type}', [ProfileTextureController::class, 'upload']);
-    $app->delete('/api/user/profile/{uuid}/{type}', [ProfileTextureController::class, 'delete']);
+        // Profile API
+        $r->post('/api/profiles/minecraft', [ProfileController::class, 'lookupByNames']);
+        $r->get('/api/users/profiles/minecraft/{name}', [ProfileController::class, 'lookupByName']);
+        $r->get('/minecraftservices/minecraft/profile/lookup/name/{name}', [ProfileController::class, 'lookupByName']);
+        $r->put('/api/user/profile/{uuid}/{type}', [ProfileTextureController::class, 'upload']);
+        $r->delete('/api/user/profile/{uuid}/{type}', [ProfileTextureController::class, 'delete']);
 
-    // api.minecraftservices.com subset (authlib-injector maps it to /minecraftservices)
-    $app->post('/minecraftservices/player/certificates', [MinecraftServicesController::class, 'certificates']);
-    $app->get('/minecraftservices/publickeys', [MinecraftServicesController::class, 'publicKeys']);
-    $app->get('/minecraftservices/player/attributes', [MinecraftServicesController::class, 'attributes']);
-    $app->get('/minecraftservices/privacy/blocklist', [MinecraftServicesController::class, 'blocklist']);
-    $app->get('/minecraftservices/minecraft/profile', [MinecraftServicesController::class, 'profile']);
+        // api.minecraftservices.com subset (authlib-injector maps it to /minecraftservices)
+        $r->post('/minecraftservices/player/certificates', [MinecraftServicesController::class, 'certificates']);
+        $r->get('/minecraftservices/publickeys', [MinecraftServicesController::class, 'publicKeys']);
+        $r->get('/minecraftservices/player/attributes', [MinecraftServicesController::class, 'attributes']);
+        $r->get('/minecraftservices/privacy/blocklist', [MinecraftServicesController::class, 'blocklist']);
+        $r->get('/minecraftservices/minecraft/profile', [MinecraftServicesController::class, 'profile']);
+    };
+    $yggdrasil($app);
+    // Not static: Slim binds group callbacks to its container.
+    $app->group(Config::YGGDRASIL_ROOT, function (RouteCollectorProxyInterface $r) use ($yggdrasil): void {
+        // API metadata (authlib-injector discovery), with or without the trailing slash.
+        $r->get('', [MetaController::class, 'index']);
+        $r->get('/', [MetaController::class, 'index']);
+        $yggdrasil($r);
+    });
 
     // Heretic account API
     $app->post('/api/account/register', [AccountController::class, 'register']);
@@ -54,7 +69,6 @@ return static function (App $app): void {
     $app->post('/api/account/password/reset', [AccountController::class, 'resetPassword']);
     $app->post('/api/account/profiles', [AccountController::class, 'createProfile']);
     $app->put('/api/account/profiles/{uuid}/name', [AccountController::class, 'renameProfile']);
-    $app->post('/api/account/website-token', [AccountController::class, 'websiteToken']);
 
     // Web account manager
     $app->get('/account', [AccountPageController::class, 'dashboard']);

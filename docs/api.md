@@ -15,13 +15,16 @@ All bodies are JSON. UUIDs are unsigned (32 hex chars). Errors use the Yggdrasil
 | 409    | `Conflict`                    | Email or player name already taken    |
 | 429    | `TooManyRequests`             | Rate limit hit (registration, mails)  |
 
-Every response carries `X-Authlib-Injector-API-Location: /`.
+`/` is the players' home page (HTML). The Yggdrasil API root is **`/api/yggdrasil/`**: every response
+carries `X-Authlib-Injector-API-Location: /api/yggdrasil/`, so authlib-injector given the bare domain
+follows it there. The Yggdrasil routes below also answer at the root (`/authserver/…`,
+`/sessionserver/…`, …) for clients set up before the home page; only the metadata moved.
 
 ---
 
 ## Metadata
 
-### `GET /`
+### `GET /api/yggdrasil/`
 
 ```json
 {
@@ -36,11 +39,6 @@ Every response carries `X-Authlib-Injector-API-Location: /`.
   "signaturePublickey": "-----BEGIN PUBLIC KEY-----\n..."
 }
 ```
-
-### `GET /.well-known/jwks.json`
-
-The same signing key as a JSON Web Key Set (`kty` RSA, `alg` RS256, `kid`), with
-`Access-Control-Allow-Origin: *`: the website checks its player tokens with it.
 
 ## Auth server
 
@@ -228,16 +226,7 @@ again. Wrong `currentPassword` attempts count toward the failed-login limit.
 Browser page on top of the APIs below: log in, register, forgot password, email verification
 status, profiles (skin / cape upload, rename, add), password change. Assets are
 `/assets/account.{js,css}`; the page sends `script-src 'self'` with no inline script. The page is in
-French and shows `SITE_NAME`; with `WEBSITE_URL` set, its "Accueil" link goes to the website with
-`#jeton=<website token>` (or `#deconnexion` after logging out).
-
-### `POST /api/account/website-token`
-
-Header `Authorization: Bearer <accessToken>`. **200** `{ "token": "<JWT>" }`: an RS256 JWT for the
-website, checked with `/.well-known/jwks.json`. Claims: `iss` (`APP_URL`), `aud` (`WEBSITE_URL`),
-`sub` (profile UUID), `name`, `skin` (texture URL or `null`), `slim`, `iat`, `exp` (30 days). It
-carries public data only and grants no access. The profile is the account's first one with a skin,
-else its first one; **204** without any profile, **403** when `WEBSITE_URL` is empty.
+French and shows `SITE_NAME`; its "Accueil" link goes to the home page `/`.
 
 ### Email verification
 

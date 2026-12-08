@@ -8,6 +8,8 @@ final readonly class Config
 {
     public const string IMPLEMENTATION_NAME = 'Heretic IDP';
     public const string VERSION = '0.1.0';
+    /** Root of the Yggdrasil API (authlib-injector): / is the players' home page. */
+    public const string YGGDRASIL_ROOT = '/api/yggdrasil';
 
     /**
      * @param list<string> $skinDomains
@@ -43,7 +45,8 @@ final readonly class Config
         public string $mailFrom,
         public bool $requireEmailVerification,
         public string $siteName,
-        public string $websiteUrl,
+        public string $serverAddress,
+        public string $discordServerId,
     ) {
     }
 
@@ -61,11 +64,6 @@ final readonly class Config
             => preg_match('#^([A-Za-z]:[\\\\/]|/)#', $p) === 1 ? $p : $rootDir . '/' . $p;
 
         $appUrl = rtrim($get('APP_URL', 'http://localhost:8080'), '/');
-        // Linked from the pages: only an http(s) URL, never javascript: or the like.
-        $websiteUrl = rtrim($get('WEBSITE_URL'), '/');
-        if (preg_match('#^https?://#i', $websiteUrl) !== 1) {
-            $websiteUrl = '';
-        }
         $texturesBaseUrl = rtrim($get('TEXTURES_BASE_URL', $appUrl), '/');
 
         $skinDomains = array_filter(array_map('trim', explode(',', $get('SKIN_DOMAINS'))));
@@ -107,7 +105,9 @@ final readonly class Config
             requireEmailVerification: $bool('REQUIRE_EMAIL_VERIFICATION'),
             // What players see on the website and in emails; SERVER_NAME is the launcher's metadata.
             siteName: $get('SITE_NAME', 'Heretic'),
-            websiteUrl: $websiteUrl,
+            serverAddress: $get('SERVER_ADDRESS'),
+            // Discord server shown on the home page (its widget must be enabled in the server settings).
+            discordServerId: preg_match('/^\d{1,20}$/', $get('DISCORD_SERVER_ID')) === 1 ? $get('DISCORD_SERVER_ID') : '',
         );
     }
 }

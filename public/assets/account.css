@@ -1,6 +1,6 @@
 /*
  * Heretic: account pages of the Minecraft server website.
- * Museum at night: deep black, hairline column grid, a glowing halo behind a 3D player
+ * Museum at night: deep black, four columns, a glowing halo behind a 3D player
  * lit like a bronze statue, and a large high-contrast serif over it.
  * Fonts are system stacks: the CSP allows no font origin.
  */
@@ -35,23 +35,13 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* The page sits on four columns, drawn as hairlines. */
+/* The page sits on four columns (no lines drawn: the layout alone shows them). */
 main {
   position: relative;
   max-width: 84rem;
   min-height: 100vh;
   margin: 0 auto;
   padding: 0 1.5rem 5rem;
-}
-main::before {
-  content: "";
-  position: absolute;
-  z-index: 4; /* over everything, the player included, as in a printed layout */
-  inset: 0 1.5rem;
-  pointer-events: none;
-  background-image: linear-gradient(90deg, var(--hair) 1px, transparent 1px);
-  background-size: 25% 100%;
-  border-right: 1px solid var(--hair);
 }
 
 h1, h2, h3 { margin: 0; font-weight: 400; line-height: 1.05; }
@@ -64,7 +54,7 @@ a:hover { color: #fff; }
 
 :focus-visible { outline: 1px solid var(--white); outline-offset: 4px; }
 
-/* ---------- navigation: one group per column, like the hairlines */
+/* ---------- navigation: one group per column */
 
 .topnav {
   position: relative;
@@ -409,11 +399,10 @@ button.secondary:hover { border-color: var(--white); }
 
 .empty { position: relative; z-index: 2; padding: 2.5rem 1rem; color: var(--grey); }
 
-/* ---------- narrow screens: one column, the hairlines stay as a frame */
+/* ---------- narrow screens: one column */
 
 @media (max-width: 860px) {
   main { padding: 0 1rem 4rem; }
-  main::before { inset: 0 1rem; background-size: 50% 100%; }
   .topnav { grid-template-columns: 1fr 1fr; row-gap: 0.9rem; padding-top: 1.5rem; }
   .navcol { padding-left: 0.75rem; column-gap: 1.25rem; }
   .navcol:empty { display: none; }
