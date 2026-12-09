@@ -60,10 +60,10 @@ final readonly class HomePageController
               <main>
                 <div class="stage">
                   <nav class="topnav" aria-label="Site">
-                    <div class="navcol" id="who"><span class="mark">{$name}</span></div>
+                    <div class="navcol"><span class="mark">{$name}</span></div>
                     <div class="navcol"><a href="/" aria-current="page">Accueil</a></div>
                     <div class="navcol">{$joinLink}</div>
-                    <div class="navcol">
+                    <div class="navcol end">
                       <a href="/account#/login" data-guest>Connexion</a>
                       <a href="/account" data-member hidden>Mon compte</a>
                     </div>
