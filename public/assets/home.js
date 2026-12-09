@@ -1,8 +1,8 @@
 'use strict';
 
 // Heretic home page (GET /): the 3D player in the halo, and the copy button of the server address.
-// A player logged in on /account in this tab (same origin, same sessionStorage) sees their skin, and their
-// face and pseudo at the top left, linked back to their account. Needs player.js.
+// A player logged in on /account (same origin, same localStorage) sees their skin, and their
+// face and pseudo at the top right, linked back to their account. Needs player.js.
 
 const ACCESS_TOKEN_KEY = 'heretic.accessToken'; // Written by account.js.
 
@@ -17,7 +17,7 @@ async function getJson(path, token) {
  * first one, or null for an account without any profile.
  */
 async function currentAccount() {
-  const token = sessionStorage.getItem(ACCESS_TOKEN_KEY);
+  const token = localStorage.getItem(ACCESS_TOKEN_KEY);
   if (!token) return null;
 
   const account = await getJson('/api/account', token);
@@ -42,8 +42,10 @@ function show(account) {
     label: player?.skin ? `Skin de ${player.name}, en 3D` : stage.dataset.label,
   })));
 
+  // The site's name stays at the top left; the player (face and pseudo) takes the place of "Mon compte",
+  // at the top right. An account without any profile keeps the plain "Mon compte" link.
   if (player) {
-    document.getElementById('who').replaceChildren(
+    document.querySelector('[data-member]')?.replaceWith(
       h('a', { class: 'player', href: '/account', title: 'Mon compte' }, face2d(skin), h('span', { class: 'name' }, player.name)));
   }
   // Logged in: "Mon compte" instead of "Connexion" and "Créer un compte".

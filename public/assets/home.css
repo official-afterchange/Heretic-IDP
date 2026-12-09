@@ -25,7 +25,11 @@ html { scroll-behavior: smooth; }
 }
 .button:hover { background: var(--white); color: var(--black); }
 
-/* ---------- the logged-in player, top left: their face and pseudo, linked to their account */
+/* ---------- the last column of the navigation sits against the right edge: login, or the player */
+
+.topnav .navcol.end { justify-content: flex-end; padding-right: 1rem; }
+
+/* ---------- the logged-in player, top right: their face and pseudo, linked to their account */
 
 .topnav .player {
   display: inline-flex;

@@ -259,6 +259,32 @@ Header `Authorization: Bearer <accessToken>` (profile owner). Body: `name`.
 **200** `{ "id": "…", "name": "…" }`. **403** during the cooldown (the message gives the date of
 the next allowed change) or if the profile isn't yours, **409** if the name is taken or reserved.
 
+## Launcher login through the website
+
+The launcher never asks for the password: it sends the player to the website, which hands it back a
+single-use code through a `heretic://` link. PKCE (RFC 7636, `S256` only) ties the code to the
+launcher that asked for it.
+
+1. The launcher keeps a random `state` and a random `codeVerifier`, then opens
+   `/account#/launcher?state=<state>&challenge=<BASE64URL(SHA-256(codeVerifier))>` in the browser.
+2. The player logs in if needed and approves. The page calls `POST /api/launcher/authorize`, then
+   opens `heretic://auth?code=<code>&state=<state>` (or `heretic://auth?error=access_denied&state=<state>`
+   if the player cancels).
+3. The launcher checks `state` against its own and calls `POST /api/launcher/token`.
+
+### `POST /api/launcher/authorize`
+
+Header `Authorization: Bearer <accessToken>` (the website session). Body: `codeChallenge` (43 characters).
+**200** `{ "code": "…", "expiresIn": 120 }`. **400** if the challenge is malformed.
+
+### `POST /api/launcher/token`
+
+Body: `code`, `codeVerifier`, optional `clientToken`. **200** with the body of
+`POST /authserver/authenticate` (the token is bound to the profile when the account has exactly one).
+**403** if the code is unknown, expired, already used or the verifier doesn't match: the code is spent
+either way. **429** past `RATE_LIMIT_PER_IP` calls per `RATE_LIMIT_WINDOW_SECONDS` from one address.
+Expired codes are purged by `bin/cleanup.php`.
+
 ## Textures
 
 ### `GET /textures/{sha256}`

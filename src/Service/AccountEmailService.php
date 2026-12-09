@@ -46,14 +46,17 @@ final readonly class AccountEmailService
         $this->emailTokens->deleteForUser($userId, 'verify');
         $token = $this->emailTokens->issue($userId, 'verify', self::VERIFY_TTL_SECONDS);
 
-        $this->mailer->send($user['email'], 'Vérifiez votre adresse email', implode("\n", [
-            'Bienvenue sur ' . $this->config->siteName . ' !',
-            '',
-            'Confirmez votre adresse email en ouvrant ce lien (valable 24 heures) :',
+        $this->sendAccountMail(
+            $user['email'],
+            'Vérifiez votre adresse email',
+            [
+                'Bienvenue sur ' . $this->config->siteName . ' !',
+                'Confirmez votre adresse email en ouvrant ce lien (valable 24 heures).',
+            ],
+            'Vérifier mon adresse',
             $this->config->appUrl . '/account/verify-email?token=' . $token,
-            '',
             'Si vous n’avez pas créé de compte, ignorez ce message.',
-        ]));
+        );
     }
 
     public function verify(string $token): bool
@@ -85,14 +88,43 @@ final readonly class AccountEmailService
         $this->emailTokens->deleteForUser($user['id'], 'reset');
         $token = $this->emailTokens->issue($user['id'], 'reset', self::RESET_TTL_SECONDS);
 
-        $this->mailer->send($user['email'], 'Réinitialisez votre mot de passe', implode("\n", [
-            'Une réinitialisation du mot de passe de votre compte ' . $this->config->siteName . ' a été demandée.',
-            '',
-            'Choisissez un nouveau mot de passe ici (valable 1 heure) :',
+        $this->sendAccountMail(
+            $user['email'],
+            'Réinitialisez votre mot de passe',
+            [
+                'Une réinitialisation du mot de passe de votre compte ' . $this->config->siteName . ' a été demandée.',
+                'Choisissez un nouveau mot de passe avec ce lien (valable 1 heure).',
+            ],
+            'Choisir un nouveau mot de passe',
             $this->config->appUrl . '/account/reset-password?token=' . $token,
-            '',
             'Si ce n’est pas vous, ignorez ce message : votre mot de passe reste inchangé.',
-        ]));
+        );
+    }
+
+    /**
+     * A mail with one link, as plain text and as HTML in the website's look (MailTemplate).
+     *
+     * @param list<string> $paragraphs
+     */
+    private function sendAccountMail(
+        string $to,
+        string $subject,
+        array $paragraphs,
+        string $actionLabel,
+        string $actionUrl,
+        string $note,
+    ): void {
+        $text = implode("\n\n", [...$paragraphs, $actionUrl, $note]);
+        $html = MailTemplate::render(
+            $this->config->siteName,
+            $this->config->appUrl,
+            $subject,
+            $paragraphs,
+            $actionLabel,
+            $actionUrl,
+            $note,
+        );
+        $this->mailer->send($to, $subject, $text, $html);
     }
 
     public function resetPassword(string $token, string $newPassword): void

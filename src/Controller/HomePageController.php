@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Heretic\Idp\Controller;
 
 use Heretic\Idp\Config;
+use Heretic\Idp\Http\Assets;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -40,6 +41,7 @@ final readonly class HomePageController
                     </section>
             HTML;
 
+        $asset = Assets::url(...);
         $html = <<<HTML
             <!doctype html>
             <html lang="fr">
@@ -48,20 +50,20 @@ final readonly class HomePageController
               <meta name="viewport" content="width=device-width, initial-scale=1">
               <title>{$name} · Serveur Minecraft</title>
               <meta name="description" content="{$name}, un serveur Minecraft. Créez votre compte, choisissez votre skin et rejoignez le serveur.">
-              <link rel="icon" href="/assets/default-skin.png">
-              <link rel="stylesheet" href="/assets/account.css">
-              <link rel="stylesheet" href="/assets/home.css">
-              <script src="/assets/player.js" defer></script>
-              <script src="/assets/home.js" defer></script>
+              <link rel="icon" href="{$asset('default-skin.png')}">
+              <link rel="stylesheet" href="{$asset('account.css')}">
+              <link rel="stylesheet" href="{$asset('home.css')}">
+              <script src="{$asset('player.js')}" defer></script>
+              <script src="{$asset('home.js')}" defer></script>
             </head>
             <body class="home">
               <main>
                 <div class="stage">
                   <nav class="topnav" aria-label="Site">
-                    <div class="navcol" id="who"><span class="mark">{$name}</span></div>
+                    <div class="navcol"><span class="mark">{$name}</span></div>
                     <div class="navcol"><a href="/" aria-current="page">Accueil</a></div>
                     <div class="navcol">{$joinLink}</div>
-                    <div class="navcol">
+                    <div class="navcol end">
                       <a href="/account#/login" data-guest>Connexion</a>
                       <a href="/account" data-member hidden>Mon compte</a>
                     </div>

@@ -36,7 +36,32 @@ final class AuthService
         bool $requestUser,
         ?string $ip = null,
     ): array {
-        $user = $this->verifyCredentials($login, $password, $ip);
+        return $this->issueSession($this->verifyCredentials($login, $password, $ip), $clientToken, $requestUser);
+    }
+
+    /**
+     * The session of an /authenticate, for a user already identified another way (the launcher's website login).
+     *
+     * @return array<string, mixed>
+     */
+    public function authenticateUser(string $userId, ?string $clientToken): array
+    {
+        $user = $this->users->findById($userId);
+        if ($user === null) {
+            throw YggdrasilException::invalidToken();
+        }
+
+        return $this->issueSession($user, $clientToken, false);
+    }
+
+    /**
+     * Issues a token for the user, bound to their profile when they have exactly one.
+     *
+     * @param array{id: string, email_verified_at: ?int} $user
+     * @return array<string, mixed>
+     */
+    private function issueSession(array $user, ?string $clientToken, bool $requestUser): array
+    {
         if ($this->config->requireEmailVerification && $user['email_verified_at'] === null) {
             throw YggdrasilException::forbidden('Email address not verified. Check your inbox.');
         }
