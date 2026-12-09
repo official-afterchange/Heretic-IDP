@@ -12,7 +12,7 @@ use Symfony\Component\Mime\Email;
 use Throwable;
 
 /**
- * Sends plain-text mails. Failures are logged, never thrown: a broken SMTP server must not
+ * Sends mails: plain text, plus an HTML version when given (see MailTemplate). Failures are logged, never thrown: a broken SMTP server must not
  * break registration, and the user can ask for the mail again.
  */
 final class Mailer
@@ -23,17 +23,19 @@ final class Mailer
     {
     }
 
-    public function send(string $to, string $subject, string $text): bool
+    public function send(string $to, string $subject, string $text, ?string $html = null): bool
     {
         try {
             $this->mailer ??= new SymfonyMailer(Transport::fromDsn($this->config->mailerDsn));
-            $this->mailer->send(
-                (new Email())
-                    ->from(Address::create($this->config->mailFrom))
-                    ->to($to)
-                    ->subject($subject)
-                    ->text($text),
-            );
+            $email = (new Email())
+                ->from(Address::create($this->config->mailFrom))
+                ->to($to)
+                ->subject($subject)
+                ->text($text);
+            if ($html !== null) {
+                $email->html($html);
+            }
+            $this->mailer->send($email);
 
             return true;
         } catch (Throwable $e) {
