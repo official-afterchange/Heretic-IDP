@@ -1,14 +1,22 @@
 'use strict';
 
 // Heretic IDP account manager. Talks only to this server's JSON APIs.
-// The access token lives in sessionStorage (closed tab = logged out); the client token in localStorage.
+// The access and client tokens live in localStorage: the session is shared by every tab and survives the browser
+// being closed, so the launcher's website login (a new tab each time) doesn't ask for the password again.
+// An expired access token is refreshed (up to TOKEN_REFRESHABLE_SECONDS after login) instead of logging out.
 
 const app = document.getElementById('app');
 const siteName = document.body.dataset.siteName || 'Heretic';
 
+// Tokens of the former sessionStorage version, so nobody is logged out by the update.
+if (!localStorage.getItem('heretic.accessToken') && sessionStorage.getItem('heretic.accessToken')) {
+  localStorage.setItem('heretic.accessToken', sessionStorage.getItem('heretic.accessToken'));
+}
+sessionStorage.removeItem('heretic.accessToken');
+
 const store = {
-  get token() { return sessionStorage.getItem('heretic.accessToken'); },
-  set token(v) { v ? sessionStorage.setItem('heretic.accessToken', v) : sessionStorage.removeItem('heretic.accessToken'); },
+  get token() { return localStorage.getItem('heretic.accessToken'); },
+  set token(v) { v ? localStorage.setItem('heretic.accessToken', v) : localStorage.removeItem('heretic.accessToken'); },
   get clientToken() {
     let t = localStorage.getItem('heretic.clientToken');
     if (!t) {
@@ -64,7 +72,29 @@ class ApiError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 
-async function api(method, path, { body, form, auth = true } = {}) {
+/** Trades the stored token for a new one (POST /authserver/refresh). false if the session is over. */
+async function refreshToken() {
+  const token = store.token;
+  if (!token) return false;
+  try {
+    const res = await fetch('/authserver/refresh', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accessToken: token, clientToken: store.clientToken }),
+    });
+    if (!res.ok) return false;
+    store.token = (await res.json()).accessToken;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// A refresh revokes the old token: requests that fail together share one refresh.
+let refreshing = null;
+const refreshOnce = () => (refreshing ??= refreshToken().finally(() => { refreshing = null; }));
+
+async function api(method, path, { body, form, auth = true, retried = false } = {}) {
   const headers = {};
   if (auth && store.token) headers.Authorization = `Bearer ${store.token}`;
   let payload;
@@ -79,6 +109,10 @@ async function api(method, path, { body, form, auth = true } = {}) {
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { /* non-JSON body */ }
 
+  // Expired token: refresh it once and try again, before giving up (and logging out).
+  if (res.status === 401 && auth && store.token && !retried && await refreshOnce()) {
+    return api(method, path, { body, form, auth, retried: true });
+  }
   if (!res.ok) throw new ApiError(res.status, translateError(data?.errorMessage, res.status));
   return data;
 }
@@ -138,7 +172,7 @@ function renderAuth(view = authView()) {
           });
           store.token = res.accessToken;
           history.replaceState(null, '', location.pathname);
-          await renderDashboard();
+          await (launcherRequest.get() ? renderLauncherConsent() : renderDashboard());
         }),
       },
       field('Email ou pseudo', { name: 'username', type: 'text', required: true, autocomplete: 'username' }),
@@ -195,11 +229,16 @@ function renderAuth(view = authView()) {
     h('div', { class: 'hero' },
       haloed(playerModel(DEFAULT_SKIN, { idle: true, label: 'Un joueur encapuchonné, en 3D' })),
       h('p', { class: 'title' }, siteName)),
-    h('section', { class: 'panel' }, h('h1', {}, title), form, footer)));
+    h('section', { class: 'panel' },
+      h('h1', {}, title),
+      view === 'login' && launcherRequest.get() && h('p', { class: 'hint' }, 'Connectez-vous pour relier le launcher à votre compte.'),
+      form,
+      footer)));
   app.querySelector('input')?.focus();
 }
 
 window.addEventListener('hashchange', () => {
+  if (location.hash.startsWith('#/launcher')) return start();
   if (!store.token) renderAuth();
 });
 
@@ -366,10 +405,101 @@ async function renderDashboard() {
   );
 }
 
+// ---------- launcher login: the launcher opens #/launcher?state=…&challenge=…, the player approves here,
+// and the launcher gets a single-use code through a heretic:// link (see LauncherLoginService).
+
+// The request outlives the login view (which changes the hash): kept in this tab only.
+const launcherRequest = {
+  get() {
+    try { return JSON.parse(sessionStorage.getItem('heretic.launcherRequest')); } catch { return null; }
+  },
+  set(v) { v ? sessionStorage.setItem('heretic.launcherRequest', JSON.stringify(v)) : sessionStorage.removeItem('heretic.launcherRequest'); },
+};
+
+/** Takes a launcher request from the URL, then drops it from the address bar. */
+function captureLauncherRequest() {
+  const match = location.hash.match(/^#\/launcher\?(.*)$/);
+  if (!match) return;
+  const params = new URLSearchParams(match[1]);
+  const state = params.get('state') ?? '';
+  const challenge = params.get('challenge') ?? '';
+  // challenge: a PKCE S256 challenge; state: the launcher's own random value, given back untouched.
+  if (/^[A-Za-z0-9_-]{16,128}$/.test(state) && /^[A-Za-z0-9_-]{43}$/.test(challenge)) {
+    launcherRequest.set({ state, challenge });
+  }
+  history.replaceState(null, '', location.pathname);
+}
+
+/** Hands the answer to the launcher. The browser asks the player before opening it. */
+const launcherLink = (params) => `heretic://auth?${new URLSearchParams(params)}`;
+
+/** The launcher screens, in the layout of the login page: the player on the left, a panel on the right. */
+function launcherStage(figure, ...panel) {
+  app.replaceChildren(h('div', { class: 'stage' },
+    topnav('Site', [h('a', { href: '/account' }, 'Mon compte')]),
+    h('div', { class: 'hero' }, figure, h('p', { class: 'title' }, siteName)),
+    h('section', { class: 'panel' }, ...panel)));
+}
+
+async function renderLauncherConsent() {
+  const request = launcherRequest.get();
+  if (!request) return renderDashboard();
+
+  let account;
+  try {
+    account = await api('GET', '/api/account');
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) return logout();
+    throw err;
+  }
+  const profile = account.profiles[0];
+  const textures = profile ? await skinUrl(profile.id) : { skin: null, slim: false };
+  const figure = haloed(
+    playerModel(textures.skin ?? DEFAULT_SKIN, { slim: textures.slim, idle: true, label: 'Votre joueur, en 3D' }),
+    textures.skin ? '' : 'placeholder',
+  );
+
+  const done = (title, hint, link) => {
+    launcherRequest.set(null);
+    launcherStage(figure,
+      h('h1', {}, title),
+      h('p', { class: 'hint' }, hint),
+      link && h('a', { class: 'button', href: link }, 'Ouvrir le launcher'));
+  };
+
+  launcherStage(figure,
+    h('h1', {}, 'Connecter le launcher'),
+    h('p', { class: 'hint' }, `Le launcher ${siteName} demande à se connecter à votre compte, pour lancer le jeu avec vos profils.`),
+    h('p', { class: 'who' }, h('span', {}, account.email)),
+    h('form', {
+      onsubmit: onSubmit(async () => {
+        const { code } = await api('POST', '/api/launcher/authorize', { body: { codeChallenge: request.challenge } });
+        const link = launcherLink({ code, state: request.state });
+        done('Launcher connecté', 'Retournez dans le launcher : vous pouvez fermer cette page.', link);
+        location.href = link;
+      }),
+    },
+    h('div', { class: 'actions' },
+      h('button', { type: 'submit' }, 'Autoriser'),
+      h('button', {
+        type: 'button',
+        class: 'secondary',
+        onclick: () => {
+          const link = launcherLink({ error: 'access_denied', state: request.state });
+          done('Connexion annulée', 'Le launcher n’a pas été connecté. Vous pouvez fermer cette page.', null);
+          location.href = link;
+        },
+      }, 'Annuler')),
+    msgLine()),
+    h('p', { class: 'switch' }, 'Ce n’est pas vous ? ', h('button', { type: 'button', class: 'link', onclick: logout }, 'Changer de compte')));
+}
+
 // ---------- start
 
-if (store.token) {
-  renderDashboard().catch(() => logout());
-} else {
-  renderAuth();
+function start() {
+  captureLauncherRequest();
+  if (!store.token) return renderAuth();
+  (launcherRequest.get() ? renderLauncherConsent() : renderDashboard()).catch(() => logout());
 }
+
+start();

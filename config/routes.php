@@ -6,6 +6,7 @@ use Heretic\Idp\Controller\AccountController;
 use Heretic\Idp\Controller\AccountPageController;
 use Heretic\Idp\Controller\AuthController;
 use Heretic\Idp\Controller\HomePageController;
+use Heretic\Idp\Controller\LauncherController;
 use Heretic\Idp\Controller\MetaController;
 use Heretic\Idp\Controller\MinecraftServicesController;
 use Heretic\Idp\Controller\ProfileController;
@@ -69,6 +70,10 @@ return static function (App $app): void {
     $app->post('/api/account/password/reset', [AccountController::class, 'resetPassword']);
     $app->post('/api/account/profiles', [AccountController::class, 'createProfile']);
     $app->put('/api/account/profiles/{uuid}/name', [AccountController::class, 'renameProfile']);
+
+    // Launcher login through the website (account page #/launcher, then a heretic:// link)
+    $app->post('/api/launcher/authorize', [LauncherController::class, 'authorize']);
+    $app->post('/api/launcher/token', [LauncherController::class, 'token']);
 
     // Web account manager
     $app->get('/account', [AccountPageController::class, 'dashboard']);

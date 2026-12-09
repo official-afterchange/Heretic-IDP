@@ -316,6 +316,36 @@ button.secondary:hover { border-color: var(--white); }
 
 .switch { margin-top: 1.6rem; color: var(--grey); font-size: 0.85rem; }
 
+/* ---------- launcher login (#/launcher): approve or cancel, then a link back to the launcher */
+
+.panel .who { margin-bottom: 1.8rem; }
+.panel .actions { display: grid; gap: 0.75rem; }
+.panel .actions button { width: 100%; }
+.panel .button {
+  display: block;
+  padding: 0.8rem 1.4rem;
+  border: 1px solid var(--white);
+  color: var(--white);
+  font-size: 0.7rem;
+  letter-spacing: 0.22em;
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: background-color 0.2s, color 0.2s;
+}
+.panel .button:hover { background: var(--white); color: var(--black); }
+.switch .link {
+  padding: 0;
+  border: 0;
+  color: var(--white);
+  font-size: inherit;
+  letter-spacing: 0;
+  text-decoration: underline;
+  text-transform: none;
+  text-underline-offset: 4px;
+}
+.switch .link:hover { background: none; color: #fff; }
+
 /* ---------- email pages (verification, new password) */
 
 .auth { position: relative; z-index: 2; max-width: 24rem; margin: 0 auto; padding-top: 10vh; }
