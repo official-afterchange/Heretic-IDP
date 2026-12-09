@@ -64,7 +64,9 @@ a:hover { color: #fff; }
   padding: 2.25rem 0 0;
 }
 .navcol { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 2rem; padding-left: 1rem; min-width: 0; }
-.topnav .mark { color: var(--white); font-size: 0.7rem; letter-spacing: 0.32em; text-transform: uppercase; }
+.topnav .mark { display: inline-flex; align-items: center; gap: 0.7rem; color: var(--white); font-size: 0.7rem; letter-spacing: 0.32em; text-transform: uppercase; }
+/* The logo before the site's name, at the height of the small caps. */
+.topnav .mark .symbol { width: 1.35rem; height: 1.35rem; }
 .topnav a, .topnav .link {
   padding: 0 0 0.3rem;
   border: 0;

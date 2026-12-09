@@ -7,6 +7,8 @@
 
 const app = document.getElementById('app');
 const siteName = document.body.dataset.siteName || 'Heretic';
+// The logo (the eclipse) shown before the site's name, versioned like every asset.
+const symbolUrl = document.body.dataset.symbol;
 
 // Tokens of the former sessionStorage version, so nobody is logged out by the update.
 if (!localStorage.getItem('heretic.accessToken') && sessionStorage.getItem('heretic.accessToken')) {
@@ -141,7 +143,7 @@ function onSubmit(handler) {
 /** Top navigation on the four columns: the site, its home page, then the page's own links. */
 function topnav(label, ...groups) {
   return h('nav', { class: 'topnav', 'aria-label': label },
-    h('div', { class: 'navcol' }, h('span', { class: 'mark' }, siteName)),
+    h('div', { class: 'navcol' }, h('span', { class: 'mark' }, symbolUrl && h('img', { class: 'symbol', src: symbolUrl, alt: '' }), siteName)),
     h('div', { class: 'navcol' }, h('a', { href: '/' }, 'Accueil')),
     ...groups.map((links) => h('div', { class: 'navcol' }, links)));
 }
