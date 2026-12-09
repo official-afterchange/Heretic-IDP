@@ -50,7 +50,9 @@ final readonly class HomePageController
               <meta name="viewport" content="width=device-width, initial-scale=1">
               <title>{$name} · Serveur Minecraft</title>
               <meta name="description" content="{$name}, un serveur Minecraft. Créez votre compte, choisissez votre skin et rejoignez le serveur.">
-              <link rel="icon" href="{$asset('default-skin.png')}">
+              <link rel="icon" type="image/svg+xml" href="{$asset('favicon.svg')}">
+              <link rel="icon" href="{$asset('favicon.ico')}" sizes="any">
+              <link rel="apple-touch-icon" href="{$asset('apple-touch-icon.png')}">
               <link rel="stylesheet" href="{$asset('account.css')}">
               <link rel="stylesheet" href="{$asset('home.css')}">
               <script src="{$asset('player.js')}" defer></script>
@@ -60,7 +62,7 @@ final readonly class HomePageController
               <main>
                 <div class="stage">
                   <nav class="topnav" aria-label="Site">
-                    <div class="navcol"><span class="mark">{$name}</span></div>
+                    <div class="navcol"><span class="mark"><img class="symbol" src="{$asset('symbol.svg')}" alt="">{$name}</span></div>
                     <div class="navcol"><a href="/" aria-current="page">Accueil</a></div>
                     <div class="navcol">{$joinLink}</div>
                     <div class="navcol end">

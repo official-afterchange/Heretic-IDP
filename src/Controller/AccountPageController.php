@@ -50,12 +50,14 @@ final readonly class AccountPageController
               <meta charset="utf-8">
               <meta name="viewport" content="width=device-width, initial-scale=1">
               <title>Mon compte · {$name}</title>
-              <link rel="icon" href="{$asset('default-skin.png')}">
+              <link rel="icon" type="image/svg+xml" href="{$asset('favicon.svg')}">
+              <link rel="icon" href="{$asset('favicon.ico')}" sizes="any">
+              <link rel="apple-touch-icon" href="{$asset('apple-touch-icon.png')}">
               <link rel="stylesheet" href="{$asset('account.css')}">
               <script src="{$asset('player.js')}" defer></script>
               <script src="{$asset('account.js')}" defer></script>
             </head>
-            <body data-site-name="{$name}">
+            <body data-site-name="{$name}" data-symbol="{$asset('symbol.svg')}">
               <main id="app"><noscript>JavaScript is required to manage your account.</noscript></main>
             </body>
             </html>
@@ -147,7 +149,9 @@ final readonly class AccountPageController
               <meta charset="utf-8">
               <meta name="viewport" content="width=device-width, initial-scale=1">
               <title>{$this->e($title)} · {$this->e($this->config->siteName)}</title>
-              <link rel="icon" href="{$asset('default-skin.png')}">
+              <link rel="icon" type="image/svg+xml" href="{$asset('favicon.svg')}">
+              <link rel="icon" href="{$asset('favicon.ico')}" sizes="any">
+              <link rel="apple-touch-icon" href="{$asset('apple-touch-icon.png')}">
               <link rel="stylesheet" href="{$asset('account.css')}">
             </head>
             <body><main>
